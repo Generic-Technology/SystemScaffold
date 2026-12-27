@@ -1,0 +1,18 @@
+id: basic_system
+name: Basic System
+description: 面向公司从 0 到 1 构建系统的基础模板
+version: 0.1.0
+scaffold_version: 0.1.0
+kind: system_template
+
+# 第一版只声明系统级基础能力，具体行业模块由生成后的系统实例扩展。
+capabilities:
+  - configuration
+  - health_check
+  - structured_logging
+  - testing
+
+extension_points:
+  - domain_modules
+  - integrations
+  - deployment
