@@ -11,8 +11,11 @@ capabilities:
   - health_check
   - structured_logging
   - testing
+  - java_maven_backend
+  - frontend_entrypoint
 
 extension_points:
   - domain_modules
   - integrations
   - deployment
+  - frontend_framework

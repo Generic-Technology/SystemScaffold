@@ -22,7 +22,7 @@ SystemScaffold/
 
 ## 当前模板
 
-- `basic_system` 是第一个基础系统模板，用来验证模板元数据、目录契约和生成流程。
+- `basic_system` 是第一个基础系统模板，包含 Java Maven 多模块后端骨架和无依赖前端入口。
 
 ## 模板边界
 
