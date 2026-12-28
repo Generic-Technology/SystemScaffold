@@ -19,7 +19,7 @@
         </dependency>
         <dependency>
             <groupId>com.company.system</groupId>
-            <artifactId>sys-biz</artifactId>
+            <artifactId>sys-application</artifactId>
             <version>${project.version}</version>
         </dependency>
     </dependencies>

@@ -14,11 +14,11 @@
 
     <modules>
         <module>sys-domain</module>
-        <module>sys-biz</module>
+        <module>sys-application</module>
         <module>sys-api</module>
         <module>sys-api-impl</module>
         <module>sys-infra</module>
-        <module>sys-app</module>
+        <module>sys-server</module>
     </modules>
 
     <properties>

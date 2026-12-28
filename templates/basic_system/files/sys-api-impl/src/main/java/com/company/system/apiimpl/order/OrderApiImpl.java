@@ -5,26 +5,26 @@ import com.company.system.api.order.CreateOrderResponse;
 import com.company.system.api.order.GetOrderRequest;
 import com.company.system.api.order.GetOrderResponse;
 import com.company.system.api.order.OrderApi;
-import com.company.system.biz.service.order.CreateOrderCommand;
-import com.company.system.biz.service.order.GetOrderQuery;
-import com.company.system.biz.service.order.OrderBizService;
+import com.company.system.application.service.order.CreateOrderCommand;
+import com.company.system.application.service.order.GetOrderQuery;
+import com.company.system.application.service.order.OrderApplicationService;
 
 public final class OrderApiImpl implements OrderApi {
-    private final OrderBizService orderBizService;
+    private final OrderApplicationService orderApplicationService;
 
-    public OrderApiImpl(OrderBizService orderBizService) {
-        this.orderBizService = orderBizService;
+    public OrderApiImpl(OrderApplicationService orderApplicationService) {
+        this.orderApplicationService = orderApplicationService;
     }
 
     @Override
     public CreateOrderResponse create(CreateOrderRequest request) {
-        var result = orderBizService.create(new CreateOrderCommand(request.orderId()));
+        var result = orderApplicationService.create(new CreateOrderCommand(request.orderId()));
         return new CreateOrderResponse(result.orderId());
     }
 
     @Override
     public GetOrderResponse get(GetOrderRequest request) {
-        var result = orderBizService.get(new GetOrderQuery(request.orderId()));
+        var result = orderApplicationService.get(new GetOrderQuery(request.orderId()));
         return new GetOrderResponse(result.orderId(), result.itemCount());
     }
 }

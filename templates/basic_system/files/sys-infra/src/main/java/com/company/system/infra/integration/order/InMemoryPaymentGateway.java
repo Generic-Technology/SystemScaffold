@@ -1,6 +1,6 @@
 package com.company.system.infra.integration.order;
 
-import com.company.system.biz.integration.order.PaymentGateway;
+import com.company.system.application.integration.order.PaymentGateway;
 
 import java.util.UUID;
 

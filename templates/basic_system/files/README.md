@@ -5,11 +5,11 @@
 ## 结构
 
 - `sys-domain` 领域模型和领域契约
-- `sys-biz` 业务服务和外部能力接口
+- `sys-application` 业务服务和外部能力接口
 - `sys-api` API 契约
 - `sys-api-impl` API 适配和 DTO 转换
 - `sys-infra` 仓储与外部集成实现
-- `sys-app` 启动入口和组合根
+- `sys-server` 启动入口和组合根
 - `frontend` 前端入口占位
 
 ## 构建
