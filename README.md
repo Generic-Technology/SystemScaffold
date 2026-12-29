@@ -21,6 +21,7 @@ SystemScaffold/
 ## 当前模板
 
 - `basic_system` 是第一个基础系统模板，包含 Java Maven 多模块后端骨架和无依赖前端入口。
+- `erp`、`crm`、`ehr` 目前是模板占位目录，暂不初始化脚手架内容。
 
 ## 模板边界
 
