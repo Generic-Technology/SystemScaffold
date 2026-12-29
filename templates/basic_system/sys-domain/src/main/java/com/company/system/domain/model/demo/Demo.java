@@ -1,6 +1,6 @@
 package com.company.system.domain.model.demo;
 
-import com.company.system.domain.model.DomainEntity;
+import com.company.system.domain.model.DomainAggregateRoot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** 示例聚合根。 */
-public final class Demo implements DomainEntity<UUID> {
+public final class Demo implements DomainAggregateRoot<UUID> {
     private final UUID id;
     private final List<DemoItem> items = new ArrayList<>();
 
