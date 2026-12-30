@@ -1,0 +1,86 @@
+{
+  "catalogVersion": "0.1.0",
+  "capabilities": [
+    {
+      "id": "configuration",
+      "name": "Configuration",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "system",
+      "description": "统一配置入口和环境配置约定。",
+      "dependencies": []
+    },
+    {
+      "id": "health-check",
+      "name": "Health Check",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "system",
+      "description": "提供系统健康状态检查的扩展点。",
+      "dependencies": []
+    },
+    {
+      "id": "structured-logging",
+      "name": "Structured Logging",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "system",
+      "description": "统一结构化日志字段和输出约定。",
+      "dependencies": []
+    },
+    {
+      "id": "testing",
+      "name": "Testing",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "system",
+      "description": "统一测试目录、运行方式和质量门禁约定。",
+      "dependencies": []
+    },
+    {
+      "id": "java-maven-backend",
+      "name": "Java Maven Backend",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "runtime",
+      "description": "Java 21 和 Maven 多模块后端工程骨架。",
+      "dependencies": ["testing"]
+    },
+    {
+      "id": "frontend-entrypoint",
+      "name": "Frontend Entrypoint",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "runtime",
+      "description": "无框架前端入口和构建占位。",
+      "dependencies": []
+    },
+    {
+      "id": "identity",
+      "name": "Identity",
+      "version": "0.1.0",
+      "status": "planned",
+      "scope": "business-capability",
+      "description": "用户、组织、角色和认证授权能力。",
+      "dependencies": []
+    },
+    {
+      "id": "audit",
+      "name": "Audit",
+      "version": "0.1.0",
+      "status": "planned",
+      "scope": "business-capability",
+      "description": "操作审计和变更追踪能力。",
+      "dependencies": []
+    },
+    {
+      "id": "crud-resource",
+      "name": "CRUD Resource",
+      "version": "0.1.0",
+      "status": "planned",
+      "scope": "business-capability",
+      "description": "基于领域契约生成基础资源管理能力。",
+      "dependencies": ["testing"]
+    }
+  ]
+}

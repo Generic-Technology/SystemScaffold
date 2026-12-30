@@ -1,0 +1,31 @@
+{
+  "$schema": "../../catalog/system-manifest.schema.json",
+  "id": "demo-system",
+  "name": "Demo System",
+  "version": "0.1.0",
+  "template": {
+    "id": "basic_system",
+    "version": "0.1.0"
+  },
+  "package": {
+    "group": "com.company",
+    "name": "demo-system"
+  },
+  "modules": [
+    "sys-domain",
+    "sys-application",
+    "sys-api",
+    "sys-api-impl",
+    "sys-infra",
+    "sys-server",
+    "frontend"
+  ],
+  "capabilities": [
+    "configuration",
+    "health-check",
+    "structured-logging",
+    "testing",
+    "java-maven-backend",
+    "frontend-entrypoint"
+  ]
+}

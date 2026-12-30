@@ -7,9 +7,15 @@ beeOS 的系统资产脚手架集合。
 ```text
 SystemScaffold/
 ├── README.md
+├── catalog/
+│   ├── capabilities.json       # 能力目录和版本依赖
+│   └── system-manifest.schema.json
+├── scripts/
+│   └── validate-manifest.mjs   # 系统清单校验
 ├── templates/
 │   └── <template_id>/
 │       ├── template.yaml      # 模板元数据和版本
+│       ├── system.manifest.example.json
 │       ├── README.md          # 模板说明
 │       ├── pom.xml            # 后端多模块工程
 │       ├── sys-*/             # 后端模块
@@ -27,4 +33,25 @@ SystemScaffold/
 
 - 模板目录本身就是项目骨架，不再增加 `files/` 中间层。
 - 公司的组织规则、领域模型和外部集成放在生成后的系统实例中。
-- 生成器、共享代码和测试在有真实实现后再按需增加目录。
+- 生成器和更完整的组件实现会在能力目录稳定后继续增加。
+
+## 系统清单和能力目录
+
+`catalog/capabilities.json` 维护能力 ID、版本、状态和依赖。具体系统通过系统清单选择模板、模块和可用能力。
+
+当前版本先使用 JSON 清单，方便无额外依赖地执行校验。校验命令如下：
+
+```bash
+node scripts/validate-manifest.mjs
+```
+
+当前校验会检查清单字段、版本格式、模块重复项、能力 ID、能力状态和能力依赖。它还没有生成代码，生成器会在清单契约稳定后补充。
+
+相关文件如下：
+
+- `catalog/capabilities.json` 登记能力、版本、状态和依赖。
+- `catalog/system-manifest.schema.json` 约束系统清单的基本结构。
+- `templates/basic_system/system.manifest.example.json` 展示基础模板生成系统的最小清单。
+- `scripts/validate-manifest.mjs` 在不引入第三方依赖的情况下校验能力目录和系统清单。
+
+能力进入 `available` 状态前，需要先补齐实现、依赖和测试。`planned` 能力可以登记在目录中，暂时不能被系统清单选用。

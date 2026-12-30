@@ -6,13 +6,14 @@ scaffold_version: 0.1.0
 kind: system_template
 
 # 第一版只声明系统级基础能力，具体行业模块由生成后的系统实例扩展。
+# 能力 ID 与 catalog/capabilities.json 保持一致。
 capabilities:
   - configuration
-  - health_check
-  - structured_logging
+  - health-check
+  - structured-logging
   - testing
-  - java_maven_backend
-  - frontend_entrypoint
+  - java-maven-backend
+  - frontend-entrypoint
 
 extension_points:
   - domain_modules

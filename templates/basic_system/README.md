@@ -13,7 +13,9 @@
 
 ## 当前状态
 
-当前版本已经包含 Java 21 + Maven 多模块后端骨架，以及无依赖的前端入口。生成器、具体 Web 框架、数据库实现和升级命令将在后续迭代中补齐。
+当前版本已经包含 Java 21 + Maven 多模块后端骨架、无依赖的前端入口，以及一个系统清单示例。清单校验器可以检查模板、模块和能力依赖。生成器、具体 Web 框架、数据库实现和升级命令将在后续迭代中补齐。
+
+模板目录中的 `system.manifest.example.json` 展示了生成系统需要声明的模板、模块和能力。能力必须先登记在仓库根目录的能力目录中，并处于 `available` 状态，才能被系统清单引用。
 
 ## 项目结构
 
@@ -33,5 +35,15 @@
 mvn test
 npm --prefix frontend run build
 ```
+
+## 系统清单
+
+`system.manifest.example.json` 展示了一个系统实例如何选择本模板、后端模块和能力。校验命令从仓库根目录执行：
+
+```bash
+node scripts/validate-manifest.mjs templates/basic_system/system.manifest.example.json
+```
+
+清单只描述系统选择，不替代具体领域模型。生成后的系统仍需要定义自己的领域对象、业务规则和外部集成。
 
 本版只锁定 Java 21、Maven 多模块结构和领域边界，没有引入 Spring Boot 或具体前端框架。

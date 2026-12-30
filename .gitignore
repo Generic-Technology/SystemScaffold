@@ -1,0 +1,11 @@
+# Java/Maven
+**/target/
+
+# Frontend build output
+**/dist/
+**/node_modules/
+
+# Local editor and operating-system files
+.DS_Store
+.idea/
+*.iml
