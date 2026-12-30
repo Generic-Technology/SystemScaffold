@@ -1,0 +1,32 @@
+{
+  "$schema": "../../catalog/system-manifest.schema.json",
+  "id": "wms-system",
+  "name": "Warehouse Management System",
+  "version": "0.1.0",
+  "template": {
+    "id": "wms",
+    "version": "0.1.0"
+  },
+  "package": {
+    "group": "com.company",
+    "name": "wms-system"
+  },
+  "modules": [
+    "sys-domain",
+    "sys-application",
+    "sys-api",
+    "sys-api-impl",
+    "sys-infra",
+    "sys-server",
+    "frontend"
+  ],
+  "capabilities": [
+    "configuration",
+    "health-check",
+    "structured-logging",
+    "testing",
+    "java-maven-backend",
+    "frontend-entrypoint",
+    "wms-inventory-core"
+  ]
+}

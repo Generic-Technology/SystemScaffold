@@ -1,0 +1,25 @@
+id: wms
+name: WMS System
+description: 基于 basic_system 扩展的仓储管理系统业务脚手架
+version: 0.1.0
+scaffold_version: 0.1.0
+kind: business_template
+base_template: basic_system
+
+# 第一版只声明系统级基础能力，具体行业模块由生成后的系统实例扩展。
+# 能力 ID 与 catalog/capabilities.json 保持一致。
+capabilities:
+  - configuration
+  - health-check
+  - structured-logging
+  - testing
+  - java-maven-backend
+  - frontend-entrypoint
+  - wms-inventory-core
+
+extension_points:
+  - warehouse_policies
+  - inventory_strategy
+  - integrations
+  - deployment
+  - frontend_framework

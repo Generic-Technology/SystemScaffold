@@ -81,6 +81,15 @@
       "scope": "business-capability",
       "description": "基于领域契约生成基础资源管理能力。",
       "dependencies": ["testing"]
+    },
+    {
+      "id": "wms-inventory-core",
+      "name": "WMS Inventory Core",
+      "version": "0.1.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "仓库、库位、入库、库存余额和出库预占确认的最小业务闭环。",
+      "dependencies": ["java-maven-backend"]
     }
   ]
 }
