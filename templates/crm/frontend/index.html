@@ -103,6 +103,23 @@
         .status { padding: 4px 8px; border-radius: 12px; color: var(--green); background: #e8f7f1; font-size: 11px; font-weight: 700; }
 
         .footnote { margin-top: 20px; color: var(--muted); font-size: 12px; }
+
+        .opportunity-dialog { width: min(480px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 14px; color: var(--ink); box-shadow: 0 24px 80px rgba(22, 32, 51, .24); }
+        .opportunity-dialog::backdrop { background: rgba(18, 29, 48, .42); }
+        .opportunity-form { padding: 24px; }
+        .dialog-heading { display: flex; justify-content: space-between; align-items: start; gap: 18px; margin-bottom: 22px; }
+        .dialog-heading h3 { margin: 0; font-size: 19px; }
+        .dialog-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+        .dialog-close { width: 28px; height: 28px; border: 0; border-radius: 50%; color: var(--muted); background: #f0f3f7; font-size: 20px; line-height: 1; }
+        .opportunity-form label { display: block; margin-bottom: 15px; color: #465363; font-size: 12px; font-weight: 700; }
+        .opportunity-form input, .opportunity-form select { width: 100%; margin-top: 7px; padding: 10px 11px; border: 1px solid #d8dee8; border-radius: 8px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; }
+        .opportunity-form input:focus, .opportunity-form select:focus { outline: 2px solid rgba(49, 94, 251, .18); border-color: var(--brand); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .dialog-actions { display: flex; justify-content: end; gap: 9px; margin-top: 8px; }
+        .secondary-button { padding: 10px 16px; border: 1px solid #d8dee8; border-radius: 8px; color: #465363; background: #fff; font-size: 13px; font-weight: 700; }
+        .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 11px 15px; border-radius: 9px; color: #fff; background: #17212b; box-shadow: 0 8px 20px rgba(23, 33, 43, .18); font-size: 13px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
         @media (max-width: 980px) {
             .metrics { grid-template-columns: repeat(2, 1fr); }
             .workspace { grid-template-columns: 1fr; }
@@ -138,24 +155,24 @@
                 <h2>销售工作台</h2>
                 <p>围绕客户、联系人和商机推进 CRM 业务闭环。</p>
             </div>
-            <button class="primary-button" type="button">+ 新建商机</button>
+            <button class="primary-button" id="createOpportunityButton" type="button">+ 新建商机</button>
         </div>
 
         <section class="metrics" aria-label="CRM 概览">
             <article class="metric"><div class="metric-label">客户总数</div><div class="metric-value">128</div><div class="metric-trend">↑ 12% 较上月</div></article>
-            <article class="metric"><div class="metric-label">进行中商机</div><div class="metric-value">24</div><div class="metric-trend">↑ 4 个本周新增</div></article>
-            <article class="metric"><div class="metric-label">销售管道金额</div><div class="metric-value">¥1.28M</div><div class="metric-trend neutral">覆盖 18 个客户</div></article>
-            <article class="metric"><div class="metric-label">本月赢单</div><div class="metric-value">8</div><div class="metric-trend">↑ 33% 较上月</div></article>
+            <article class="metric"><div class="metric-label">进行中商机</div><div class="metric-value" id="openOpportunityCount">24</div><div class="metric-trend">↑ 4 个本周新增</div></article>
+            <article class="metric"><div class="metric-label">销售管道金额</div><div class="metric-value" id="pipelineAmount">¥1.28M</div><div class="metric-trend neutral">覆盖 18 个客户</div></article>
+            <article class="metric"><div class="metric-label">本月赢单</div><div class="metric-value" id="wonOpportunityCount">8</div><div class="metric-trend">↑ 33% 较上月</div></article>
         </section>
 
         <div class="workspace">
             <section class="panel">
                 <div class="panel-header"><h3>商机管道</h3><span>按阶段推进</span></div>
                 <div class="pipeline">
-                    <div class="stage lead"><div class="stage-heading"><span>线索 Lead</span><span class="stage-count">8</span></div><div class="deal"><strong>华东零售集团</strong><small>CRM 升级项目</small><span class="amount">¥120,000</span></div><div class="deal"><strong>北辰制造</strong><small>客户门户建设</small><span class="amount">¥80,000</span></div></div>
-                    <div class="stage qualified"><div class="stage-heading"><span>已确认 Qualified</span><span class="stage-count">6</span></div><div class="deal"><strong>远航科技</strong><small>销售协同平台</small><span class="amount">¥260,000</span></div><div class="deal"><strong>星河物流</strong><small>客户数据治理</small><span class="amount">¥150,000</span></div></div>
-                    <div class="stage proposal"><div class="stage-heading"><span>方案 Proposal</span><span class="stage-count">7</span></div><div class="deal"><strong>万鑫照明</strong><small>业务系统建设</small><span class="amount">¥420,000</span></div><div class="deal"><strong>云杉医疗</strong><small>CRM 续约项目</small><span class="amount">¥180,000</span></div></div>
-                    <div class="stage won"><div class="stage-heading"><span>已赢单 Won</span><span class="stage-count">3</span></div><div class="deal"><strong>启明教育</strong><small>客户管理系统</small><span class="amount">¥220,000</span></div><div class="deal"><strong>安泰能源</strong><small>销售流程优化</small><span class="amount">¥96,000</span></div></div>
+                    <div class="stage lead" data-stage="lead"><div class="stage-heading"><span>线索 Lead</span><span class="stage-count">8</span></div><div class="deal"><strong>华东零售集团</strong><small>CRM 升级项目</small><span class="amount">¥120,000</span></div><div class="deal"><strong>北辰制造</strong><small>客户门户建设</small><span class="amount">¥80,000</span></div></div>
+                    <div class="stage qualified" data-stage="qualified"><div class="stage-heading"><span>已确认 Qualified</span><span class="stage-count">6</span></div><div class="deal"><strong>远航科技</strong><small>销售协同平台</small><span class="amount">¥260,000</span></div><div class="deal"><strong>星河物流</strong><small>客户数据治理</small><span class="amount">¥150,000</span></div></div>
+                    <div class="stage proposal" data-stage="proposal"><div class="stage-heading"><span>方案 Proposal</span><span class="stage-count">7</span></div><div class="deal"><strong>万鑫照明</strong><small>业务系统建设</small><span class="amount">¥420,000</span></div><div class="deal"><strong>云杉医疗</strong><small>CRM 续约项目</small><span class="amount">¥180,000</span></div></div>
+                    <div class="stage won" data-stage="won"><div class="stage-heading"><span>已赢单 Won</span><span class="stage-count">3</span></div><div class="deal"><strong>启明教育</strong><small>客户管理系统</small><span class="amount">¥220,000</span></div><div class="deal"><strong>安泰能源</strong><small>销售流程优化</small><span class="amount">¥96,000</span></div></div>
                 </div>
             </section>
 
@@ -183,5 +200,86 @@
         <div class="footnote">当前页面是 CRM 脚手架的前端体验预览，数据为演示数据。后续可接入生成系统的 API 和真实业务规则。</div>
     </main>
 </div>
+
+    <dialog class="opportunity-dialog" id="opportunityDialog" aria-labelledby="opportunityDialogTitle">
+        <form class="opportunity-form" id="opportunityForm" method="dialog">
+            <div class="dialog-heading">
+                <div><h3 id="opportunityDialogTitle">新建商机</h3><p>创建一条本地演示商机并加入管道。</p></div>
+                <button class="dialog-close" id="closeOpportunityDialog" type="button" aria-label="关闭">×</button>
+            </div>
+            <label>客户名称<input name="customer" required placeholder="例如：华东零售集团"></label>
+            <label>商机名称<input name="opportunity" required placeholder="例如：CRM 升级项目"></label>
+            <div class="form-grid">
+                <label>预计金额<input name="amount" required type="number" min="0" step="1000" placeholder="120000"></label>
+                <label>销售阶段<select name="stage"><option value="lead">线索 Lead</option><option value="qualified">已确认 Qualified</option><option value="proposal">方案 Proposal</option><option value="won">已赢单 Won</option></select></label>
+            </div>
+            <div class="dialog-actions"><button class="secondary-button" id="cancelOpportunityDialog" type="button">取消</button><button class="primary-button" type="submit">保存商机</button></div>
+        </form>
+    </dialog>
+    <div class="toast" id="opportunityToast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+    const dialog = document.getElementById('opportunityDialog');
+    const form = document.getElementById('opportunityForm');
+    const toast = document.getElementById('opportunityToast');
+    const amountFormatter = new Intl.NumberFormat('zh-CN');
+    let pipelineAmount = 1280000;
+    let openOpportunityCount = 24;
+    let wonOpportunityCount = 8;
+
+    const showToast = (message) => {
+        toast.textContent = message;
+        toast.classList.add('show');
+        window.setTimeout(() => toast.classList.remove('show'), 2200);
+    };
+
+    document.getElementById('createOpportunityButton').addEventListener('click', () => {
+        form.reset();
+        dialog.showModal();
+        form.elements.customer.focus();
+    });
+
+    const closeDialog = () => dialog.close();
+    document.getElementById('closeOpportunityDialog').addEventListener('click', closeDialog);
+    document.getElementById('cancelOpportunityDialog').addEventListener('click', closeDialog);
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeDialog();
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const customer = data.get('customer').trim();
+        const opportunity = data.get('opportunity').trim();
+        const amount = Number(data.get('amount'));
+        const stage = data.get('stage');
+        if (!customer || !opportunity || !Number.isFinite(amount) || amount < 0) return;
+
+        const stageElement = document.querySelector(`.stage[data-stage="${stage}"]`);
+        const countElement = stageElement.querySelector('.stage-count');
+        const card = document.createElement('div');
+        card.className = 'deal';
+        card.innerHTML = `<strong></strong><small></small><span class="amount"></span>`;
+        card.querySelector('strong').textContent = customer;
+        card.querySelector('small').textContent = opportunity;
+        card.querySelector('.amount').textContent = `¥${amountFormatter.format(amount)}`;
+        stageElement.append(card);
+        countElement.textContent = Number(countElement.textContent) + 1;
+
+        if (stage === 'won') {
+            wonOpportunityCount += 1;
+        } else {
+            openOpportunityCount += 1;
+            pipelineAmount += amount;
+        }
+        document.getElementById('openOpportunityCount').textContent = openOpportunityCount;
+        document.getElementById('wonOpportunityCount').textContent = wonOpportunityCount;
+        document.getElementById('pipelineAmount').textContent = `¥${(pipelineAmount / 1000000).toFixed(2)}M`;
+        closeDialog();
+        showToast(`已创建商机：${opportunity}`);
+    });
+})();
+</script>
 </body>
 </html>
