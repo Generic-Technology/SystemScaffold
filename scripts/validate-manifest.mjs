@@ -18,8 +18,9 @@ function readJson(relativePath) {
   }
 }
 
-function pathExists(relativePath) {
-  return fs.existsSync(path.resolve(root, relativePath));
+function requireFile(relativePath) {
+  const stat = fs.statSync(path.resolve(root, relativePath), { throwIfNoEntry: false });
+  assert(stat?.isFile(), `缺少模板文件：${relativePath}`);
 }
 
 function assert(condition, message) {
@@ -86,15 +87,25 @@ function validateManifest(manifest, catalog) {
   assert(typeof manifest.template.id === 'string' && /^[a-z][a-z0-9_]*$/.test(manifest.template.id), 'manifest.template.id 无效');
   assertSemver(manifest.template.version, 'manifest.template.version');
   const templateDirectory = path.join('templates', manifest.template.id);
-  assert(pathExists(templateDirectory), `模板目录不存在：${templateDirectory}`);
+  assert(fs.statSync(path.resolve(root, templateDirectory), { throwIfNoEntry: false })?.isDirectory(),
+    `模板目录不存在：${templateDirectory}`);
   assert(manifest.package && typeof manifest.package === 'object', 'manifest.package 必须存在');
   assert(typeof manifest.package.group === 'string' && /^[a-z][a-z0-9_.]*$/.test(manifest.package.group), 'manifest.package.group 无效');
   assert(typeof manifest.package.name === 'string' && /^[a-z][a-z0-9-]*$/.test(manifest.package.name), 'manifest.package.name 无效');
   assert(Array.isArray(manifest.modules) && manifest.modules.length > 0, 'manifest.modules 不能为空');
   assertUnique(manifest.modules, 'manifest.modules');
+  // modules 记录逻辑模块名。backend 是 Maven 聚合工程所在的目录。
   for (const module of manifest.modules) {
     assert(typeof module === 'string' && /^[a-z][a-z0-9-]*$/.test(module), `模块 id 无效：${module}`);
-    assert(pathExists(path.join(templateDirectory, module)), `模板未提供模块：${module}`);
+    if (module === 'frontend') {
+      requireFile(path.join(templateDirectory, 'frontend', 'package.json'));
+    } else {
+      assert(module.startsWith('sys-'), `模板未提供模块：${module}`);
+      requireFile(path.join(templateDirectory, 'backend', module, 'pom.xml'));
+    }
+  }
+  if (manifest.modules.some(module => module.startsWith('sys-'))) {
+    requireFile(path.join(templateDirectory, 'backend', 'pom.xml'));
   }
   assert(Array.isArray(manifest.capabilities) && manifest.capabilities.length > 0, 'manifest.capabilities 不能为空');
   assertUnique(manifest.capabilities, 'manifest.capabilities');

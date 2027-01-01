@@ -28,7 +28,7 @@
 | `sys-infra` | 仓储与外部集成实现 | `sys-domain`、`sys-application` |
 | `sys-server` | 启动入口和组合根 | 按装配需要引用其他系统模块 |
 
-`frontend` 提供独立的前端入口。
+六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。系统清单沿用 `sys-domain` 等模块名和 `frontend`。
 
 ## 业务范围
 
@@ -42,7 +42,7 @@ WMS 首版只覆盖库存核心闭环：
 
 首版暂不包含批次、序列号、效期、波次拣货、库内策略、报表和 ERP/OMS 集成。
 
-主要领域对象位于 `sys-domain`：
+主要领域对象位于 `backend/sys-domain/`。
 
 - `Warehouse` 和 `Location`
 - `InboundReceipt` 和 `InboundLine`
@@ -51,7 +51,7 @@ WMS 首版只覆盖库存核心闭环：
 
 ## 业务契约
 
-新增业务域时，在 `api` 和 `application.service` 下按业务域建包。可参考 [WmsApi](sys-api/src/main/java/com/company/wms/api/wms/WmsApi.java) 和 [OutboundApplicationService](sys-application/src/main/java/com/company/wms/application/service/wms/OutboundApplicationService.java)。
+新增业务域时，在 `api` 和 `application.service` 下按业务域建包。可参考 [WmsApi](backend/sys-api/src/main/java/com/company/wms/api/wms/WmsApi.java) 和 [OutboundApplicationService](backend/sys-application/src/main/java/com/company/wms/application/service/wms/OutboundApplicationService.java)。
 
 | 业务接口 | 继承的标记接口 | 公开实例方法 | 实现位置 |
 | --- | --- | --- | --- |
@@ -63,23 +63,24 @@ API 和应用服务的实现类以对应接口名加 `Impl` 命名。方法签�
 
 ## 构建
 
-在本模板根目录运行以下命令。
+在本模板根目录运行以下命令，分别验证后端并构建前端。
 
 ```bash
-mvn test
+mvn -f backend/pom.xml verify
 npm --prefix frontend run build
 ```
 
-`mvn test` 会依次执行两类架构检查。
+后端验证包含模块依赖、架构和业务契约检查。
 
 - Maven Enforcer 在 `validate` 阶段按模块边界检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
-- [ArchUnit 架构测试](sys-server/src/test/java/com/company/wms/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
+- [ArchUnit 架构测试](backend/sys-server/src/test/java/com/company/wms/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
+- [契约测试](backend/sys-server/src/test/java/com/company/wms/ContractTest.java) 会检查接口继承、命名、方法签名和实现位置。
 
-新增业务后，从模板根目录运行 `mvn verify`。[契约测试](sys-server/src/test/java/com/company/wms/ContractTest.java) 会检查接口继承、命名、方法签名和实现位置。仅检查 POM 依赖时可运行 `mvn validate`。替换 Java 根包名时，将 `ArchitectureTest` 和 `ContractTest` 一并移到新根包。
+仅检查 POM 依赖时可运行 `mvn -f backend/pom.xml validate`。替换 Java 根包名时，将 `ArchitectureTest` 和 `ContractTest` 一并移到新根包。
 
 ## 系统清单
 
-`system.manifest.example.json` 展示了一个系统实例如何选择本模板、后端模块和能力。校验命令从仓库根目录执行：
+`system.manifest.example.json` 展示了一个系统实例如何选择本模板、后端模块和能力。在 SystemScaffold 仓库根目录运行清单校验。
 
 ```bash
 node scripts/validate-manifest.mjs templates/wms/system.manifest.example.json
