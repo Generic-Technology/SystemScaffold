@@ -11,6 +11,9 @@
     </parent>
     <artifactId>sys-infra</artifactId>
     <name>sys-infra</name>
+    <properties>
+        <allowed.system.dependencies>${project.groupId}:sys-domain,${project.groupId}:sys-application</allowed.system.dependencies>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.company.crm</groupId>

@@ -32,24 +32,36 @@
 
 商机阶段按 `LEAD -> QUALIFIED -> PROPOSAL -> WON` 单向推进，也可以从未关闭阶段进入 `LOST`。客户和商机的 UUID 是技术主键，客户编码和商机编码是业务标识，后续可按具体组织规则替换编码策略。
 
-## 项目结构
+## 模块边界
 
-- `sys-domain` 领域模型和领域契约
-- `sys-application` 业务服务和应用命令
-- `sys-api` API 契约
-- `sys-api-impl` API 适配和 DTO 转换
-- `sys-infra` 仓储与外部集成实现
-- `sys-server` 启动入口和组合根
-- `frontend` 前端入口占位
+| 后端模块 | 职责 | 允许直接依赖的系统模块 |
+| --- | --- | --- |
+| `sys-domain` | 领域模型和领域契约 | 无 |
+| `sys-application` | 应用服务接口、实现和外部能力接口 | `sys-domain` |
+| `sys-api` | API 契约 | 无 |
+| `sys-api-impl` | API 适配和 DTO 转换 | `sys-api`、`sys-application` |
+| `sys-infra` | 仓储与外部集成实现 | `sys-domain`、`sys-application` |
+| `sys-server` | 启动入口和组合根 | 按装配需要引用其他系统模块 |
+
+`frontend` 提供独立的前端入口。
 
 具体 Web 框架、数据库实现、客户分群、销售预测和外部 CRM 集成不在本版本范围内。
 
 ## 构建
 
+在本模板根目录运行以下命令。
+
 ```bash
 mvn test
 npm --prefix frontend run build
 ```
+
+`mvn test` 会依次执行两类架构检查。
+
+- Maven Enforcer 在 `validate` 阶段按上表检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
+- [ArchUnit 架构测试](sys-server/src/test/java/com/company/crm/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
+
+仅检查 POM 依赖时可运行 `mvn validate`。替换 Java 根包名时，将 `ArchitectureTest` 一并移到新根包，测试会从该包开始扫描。
 
 ## 系统清单
 

@@ -11,6 +11,9 @@
     </parent>
     <artifactId>sys-application</artifactId>
     <name>sys-application</name>
+    <properties>
+        <allowed.system.dependencies>${project.groupId}:sys-domain</allowed.system.dependencies>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.company.crm</groupId>

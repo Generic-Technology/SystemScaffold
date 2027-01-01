@@ -11,6 +11,9 @@
     </parent>
     <artifactId>sys-server</artifactId>
     <name>sys-server</name>
+    <properties>
+        <allowed.system.dependencies>${project.groupId}:sys-*</allowed.system.dependencies>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.company.crm</groupId>
@@ -21,6 +24,12 @@
             <groupId>com.company.crm</groupId>
             <artifactId>sys-infra</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
     <build>

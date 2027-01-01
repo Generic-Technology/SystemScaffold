@@ -11,6 +11,9 @@
     </parent>
     <artifactId>sys-api-impl</artifactId>
     <name>sys-api-impl</name>
+    <properties>
+        <allowed.system.dependencies>${project.groupId}:sys-api,${project.groupId}:sys-application</allowed.system.dependencies>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>com.company.wms</groupId>

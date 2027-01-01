@@ -17,15 +17,20 @@
 
 模板目录中的 `system.manifest.example.json` 展示了生成系统需要声明的模板、模块和能力。能力必须先登记在仓库根目录的能力目录中，并处于 `available` 状态，才能被系统清单引用。
 
-## 项目结构
+## 模块边界
 
-- `sys-domain` 领域模型和领域契约
-- `sys-application` 业务服务和外部能力接口
-- `sys-api` API 契约
-- `sys-api-impl` API 适配和 DTO 转换
-- `sys-infra` 仓储与外部集成实现
-- `sys-server` 启动入口和组合根
-- `frontend` 前端入口占位
+| 后端模块 | 职责 | 允许直接依赖的系统模块 |
+| --- | --- | --- |
+| `sys-domain` | 领域模型和领域契约 | 无 |
+| `sys-application` | 应用服务接口、实现和外部能力接口 | `sys-domain` |
+| `sys-api` | API 契约 | 无 |
+| `sys-api-impl` | API 适配和 DTO 转换 | `sys-api`、`sys-application` |
+| `sys-infra` | 仓储与外部集成实现 | `sys-domain`、`sys-application` |
+| `sys-server` | 启动入口和组合根 | 按装配需要引用其他系统模块 |
+
+`frontend` 提供独立的前端入口。
+
+## 业务范围
 
 WMS 首版只覆盖库存核心闭环：
 
@@ -46,10 +51,19 @@ WMS 首版只覆盖库存核心闭环：
 
 ## 构建
 
+在本模板根目录运行以下命令。
+
 ```bash
 mvn test
 npm --prefix frontend run build
 ```
+
+`mvn test` 会依次执行两类架构检查。
+
+- Maven Enforcer 在 `validate` 阶段按上表检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
+- [ArchUnit 架构测试](sys-server/src/test/java/com/company/wms/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
+
+仅检查 POM 依赖时可运行 `mvn validate`。替换 Java 根包名时，将 `ArchitectureTest` 一并移到新根包，测试会从该包开始扫描。
 
 ## 系统清单
 
