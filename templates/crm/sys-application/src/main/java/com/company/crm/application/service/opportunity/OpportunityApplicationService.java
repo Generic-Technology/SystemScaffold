@@ -1,6 +1,8 @@
 package com.company.crm.application.service.opportunity;
 
-public interface OpportunityApplicationService {
+import com.company.crm.application.service.ApplicationService;
+
+public interface OpportunityApplicationService extends ApplicationService {
     CreateOpportunityResult create(CreateOpportunityCommand command);
 
     MoveOpportunityResult move(MoveOpportunityCommand command);

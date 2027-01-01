@@ -49,6 +49,18 @@ WMS 首版只覆盖库存核心闭环：
 - `Inventory`
 - `OutboundOrder` 和 `OutboundLine`
 
+## 业务契约
+
+新增业务域时，在 `api` 和 `application.service` 下按业务域建包。可参考 [WmsApi](sys-api/src/main/java/com/company/wms/api/wms/WmsApi.java) 和 [OutboundApplicationService](sys-application/src/main/java/com/company/wms/application/service/wms/OutboundApplicationService.java)。
+
+| 业务接口 | 继承的标记接口 | 公开实例方法 | 实现位置 |
+| --- | --- | --- | --- |
+| `*Api` | `api.Api` | 接收一个实现 `ApiRequest` 的请求，返回实现 `ApiResponse` 的响应 | `apiimpl` |
+| `*ApplicationService` | `application.service.ApplicationService` | 接收一个实现 `Command` 或 `Query` 的参数，返回实现 `ApplicationResult` 的结果 | 对应业务包的 `impl` 子包 |
+| `*Gateway` | `application.integration.Gateway` | 由外部能力决定 | `infra` |
+
+API 和应用服务的实现类以对应接口名加 `Impl` 命名。方法签名使用具体类型，保留各自的业务字段。标记只要求加在方法的直接入参和返回类型上，集合内的明细对象可以保持为普通 DTO。 例如，`CreateOutboundRequest` 实现 `ApiRequest`，其中的 `CreateOutboundLineRequest` 只描述一条出库明细。
+
 ## 构建
 
 在本模板根目录运行以下命令。
@@ -60,10 +72,10 @@ npm --prefix frontend run build
 
 `mvn test` 会依次执行两类架构检查。
 
-- Maven Enforcer 在 `validate` 阶段按上表检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
+- Maven Enforcer 在 `validate` 阶段按模块边界检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
 - [ArchUnit 架构测试](sys-server/src/test/java/com/company/wms/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
 
-仅检查 POM 依赖时可运行 `mvn validate`。替换 Java 根包名时，将 `ArchitectureTest` 一并移到新根包，测试会从该包开始扫描。
+新增业务后，从模板根目录运行 `mvn verify`。[契约测试](sys-server/src/test/java/com/company/wms/ContractTest.java) 会检查接口继承、命名、方法签名和实现位置。仅检查 POM 依赖时可运行 `mvn validate`。替换 Java 根包名时，将 `ArchitectureTest` 和 `ContractTest` 一并移到新根包。
 
 ## 系统清单
 

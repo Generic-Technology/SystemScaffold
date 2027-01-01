@@ -14,13 +14,13 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 class ArchitectureTest {
     private static final String ROOT = ArchitectureTest.class.getPackageName();
 
-    // 替换示例业务时，API、适配和基础设施包可能暂时为空。
+    // 替换示例业务时，API 适配和基础设施包可能暂时为空。
     @ArchTest
     static final ArchRule layerDependencies = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
             .layer("Domain").definedBy(ROOT + ".domain..")
             .layer("Application").definedBy(ROOT + ".application..")
-            .optionalLayer("API").definedBy(ROOT + ".api..")
+            .layer("API").definedBy(ROOT + ".api..")
             .optionalLayer("API Impl").definedBy(ROOT + ".apiimpl..")
             .optionalLayer("Infra").definedBy(ROOT + ".infra..")
             .layer("Server").definedBy(ROOT + ".server..")

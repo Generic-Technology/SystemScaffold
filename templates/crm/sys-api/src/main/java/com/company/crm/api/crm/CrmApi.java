@@ -1,6 +1,8 @@
 package com.company.crm.api.crm;
 
-public interface CrmApi {
+import com.company.crm.api.Api;
+
+public interface CrmApi extends Api {
     CreateCustomerResponse createCustomer(CreateCustomerRequest request);
 
     AddContactResponse addContact(AddContactRequest request);

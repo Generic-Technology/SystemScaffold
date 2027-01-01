@@ -1,6 +1,8 @@
 package com.company.system.application.service.demo;
 
-public interface DemoApplicationService {
+import com.company.system.application.service.ApplicationService;
+
+public interface DemoApplicationService extends ApplicationService {
     CreateDemoResult create(CreateDemoCommand command);
 
     GetDemoResult get(GetDemoQuery query);

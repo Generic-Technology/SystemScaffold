@@ -1,5 +1,7 @@
 package com.company.wms.application.service.wms;
 
-public interface InventoryApplicationService {
+import com.company.wms.application.service.ApplicationService;
+
+public interface InventoryApplicationService extends ApplicationService {
     GetInventoryResult get(GetInventoryQuery query);
 }

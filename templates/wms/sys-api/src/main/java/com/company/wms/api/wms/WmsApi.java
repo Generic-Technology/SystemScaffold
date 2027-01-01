@@ -1,6 +1,8 @@
 package com.company.wms.api.wms;
 
-public interface WmsApi {
+import com.company.wms.api.Api;
+
+public interface WmsApi extends Api {
     CreateWarehouseResponse createWarehouse(CreateWarehouseRequest request);
 
     AddLocationResponse addLocation(AddLocationRequest request);

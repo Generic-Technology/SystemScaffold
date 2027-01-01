@@ -1,6 +1,8 @@
 package com.company.wms.application.service.wms;
 
+import com.company.wms.application.result.ApplicationResult;
+
 import java.util.UUID;
 
-public record ReceiveInboundResult(UUID receiptId) {
+public record ReceiveInboundResult(UUID receiptId) implements ApplicationResult {
 }

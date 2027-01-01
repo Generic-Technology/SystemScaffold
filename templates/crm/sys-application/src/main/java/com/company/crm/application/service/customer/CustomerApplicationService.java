@@ -1,6 +1,8 @@
 package com.company.crm.application.service.customer;
 
-public interface CustomerApplicationService {
+import com.company.crm.application.service.ApplicationService;
+
+public interface CustomerApplicationService extends ApplicationService {
     CreateCustomerResult create(CreateCustomerCommand command);
 
     AddContactResult addContact(AddContactCommand command);

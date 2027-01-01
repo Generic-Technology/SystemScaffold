@@ -1,0 +1,5 @@
+package com.company.crm.api;
+
+/** API 方法请求参数的统一标记接口。 */
+public interface ApiRequest {
+}
