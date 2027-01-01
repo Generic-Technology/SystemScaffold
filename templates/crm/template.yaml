@@ -6,8 +6,17 @@ scaffold_version: 0.1.0
 kind: business_template
 base_template: basic_system
 
-# 第一版声明基础能力和 CRM 最小业务闭环能力。
-# 能力 ID 与 catalog/capabilities.json 保持一致。
+# 与后端聚合 POM 及独立的前端工程一致，清单必须列出全部模块。
+required_modules:
+  - sys-domain
+  - sys-application
+  - sys-api
+  - sys-api-impl
+  - sys-infra
+  - sys-server
+  - frontend
+
+# 此模板可选的能力。清单选用的能力必须包含其全部依赖。
 capabilities:
   - configuration
   - health-check

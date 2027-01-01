@@ -12,6 +12,8 @@ SystemScaffold/
 │   └── system-manifest.schema.json
 ├── scripts/
 │   ├── validate-manifest.mjs   # 系统清单校验
+│   ├── template.mjs            # 模板元数据和工程检查
+│   ├── check-template-poms.py  # 读取 Maven 聚合关系
 │   └── validate-manifest.test.mjs
 └── templates/
     └── <template_id>/
@@ -24,7 +26,7 @@ SystemScaffold/
         └── frontend/          # 独立前端工程
 ```
 
-每个模板使用 `templates/<template_id>` 目录维护。生成出的公司系统是独立仓库，记录所使用的 `scaffold_version` 和 `template_version`，不直接作为本仓库的子目录长期维护。
+每个模板使用 `templates/<template_id>` 目录维护。生成出的公司系统是独立仓库，在清单中用 `scaffold_version` 和 `template.version` 分别记录脚手架版本和模板版本。
 
 模板按需在 `backend/` 和 `frontend/` 同级增加以下目录，有实际内容时再创建。
 
@@ -46,6 +48,8 @@ SystemScaffold/
 
 ## 构建模板
 
+清单校验使用 Node.js 18+ 和 Python 3.8+ 的标准库，无需安装第三方包。构建模板还需要 JDK 21、Maven 和 npm。
+
 从仓库根目录运行以下命令。将 `basic_system` 换成 `crm` 或 `wms` 即可验证对应模板。
 
 ```bash
@@ -55,7 +59,7 @@ mvn -f "$template/backend/pom.xml" verify
 npm --prefix "$template/frontend" run build
 ```
 
-清单的 `modules` 继续使用逻辑名称。校验器检查聚合工程 `backend/pom.xml`，将 `sys-domain` 等模块名映射到 `backend/sys-domain/pom.xml` 等文件，将 `frontend` 映射到 `frontend/package.json`。目录名 `backend`、`deploy` 和 `ops` 不作为模块登记。
+清单的 `modules` 使用逻辑名称。例如，`sys-domain` 对应 `backend/sys-domain/pom.xml`，`frontend` 对应 `frontend/package.json`。目录名 `backend`、`deploy` 和 `ops` 不作为模块登记。
 
 ## 模板边界
 
@@ -65,22 +69,14 @@ npm --prefix "$template/frontend" run build
 
 ## 系统清单和能力目录
 
-`catalog/capabilities.json` 维护能力 ID、版本、状态和依赖。具体系统通过系统清单选择模板、模块和可用能力。
+[能力目录](catalog/capabilities.json)登记全局能力。[模板元数据](templates/basic_system/template.yaml)声明该模板的必需模块和可选能力。[系统清单](templates/basic_system/system.manifest.example.json)记录具体项目的选择。详细规则见[清单校验说明](catalog/README.md)。
 
-不指定清单时，校验器默认读取 `basic_system` 的示例清单。第二条命令运行模板布局回归测试。
+从仓库根目录运行校验和回归测试。校验器默认使用 `basic_system` 的示例清单，也可接收外部系统清单和可选的能力目录。相对路径从 SystemScaffold 仓库根目录解析。
 
 ```bash
 node scripts/validate-manifest.mjs
+node scripts/validate-manifest.mjs templates/crm/system.manifest.example.json catalog/capabilities.json
 node --test scripts/validate-manifest.test.mjs
 ```
 
-当前校验会检查清单字段、版本格式、模块重复项、能力 ID、能力状态和能力依赖。它还没有生成代码，生成器会在清单契约稳定后补充。
-
-相关文件如下：
-
-- `catalog/capabilities.json` 登记能力、版本、状态和依赖。
-- `catalog/system-manifest.schema.json` 约束系统清单的基本结构。
-- `templates/basic_system/system.manifest.example.json` 展示基础模板生成系统的最小清单。
-- `scripts/validate-manifest.mjs` 在不引入第三方依赖的情况下校验能力目录和系统清单。
-
-能力进入 `available` 状态前，需要先补齐实现、依赖和测试。`planned` 能力可以登记在目录中，暂时不能被系统清单选用。
+校验器读取清单、模板和工程文件，检查版本、模块、能力及依赖。通过时退出码为 0，失败时退出码为 1，标准错误输出给出具体字段或文件。校验过程不生成代码，也不执行模板的构建脚本。

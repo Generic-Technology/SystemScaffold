@@ -3,6 +3,7 @@
   "id": "demo-system",
   "name": "Demo System",
   "version": "0.1.0",
+  "scaffold_version": "0.1.0",
   "template": {
     "id": "basic_system",
     "version": "0.1.0"

@@ -7,13 +7,24 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const script = 'scripts/validate-manifest.mjs';
-const catalog = path.join(root, 'catalog/capabilities.json');
+const example = 'templates/basic_system/system.manifest.example.json';
+const readJson = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
-function validate(directory, manifest) {
-  return spawnSync(process.execPath, [path.join(directory, script), manifest, catalog], {
+function validate(directory, ...args) {
+  return spawnSync(process.execPath, [path.join(directory, 'scripts/validate-manifest.mjs'), ...args], {
     encoding: 'utf8',
   });
+}
+
+function rejected(result, problem) {
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, problem);
+}
+
+function tempDirectory(t) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scaffold-test-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  return tmp;
 }
 
 for (const id of ['basic_system', 'crm', 'wms']) {
@@ -30,36 +41,129 @@ for (const id of ['basic_system', 'crm', 'wms']) {
   });
 }
 
-test('清单拒绝以目录代替模块，也不能回退到平铺的后端文件', t => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scaffold-test-'));
-  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(tmp, 'scripts'));
-  fs.copyFileSync(path.join(root, script), path.join(tmp, script));
-  const template = path.join(tmp, 'templates/basic_system');
-  const manifest = path.join(tmp, 'system.manifest.json');
-  const source = path.join(root, 'templates/basic_system');
-  const example = JSON.parse(fs.readFileSync(path.join(source, 'system.manifest.example.json'), 'utf8'));
-  const poms = example.modules.filter(id => id.startsWith('sys-')).map(id => `backend/${id}/pom.xml`);
-  for (const file of ['template.yaml', 'backend/pom.xml', ...poms, 'frontend/package.json']) {
-    const location = path.join(template, file);
-    fs.mkdirSync(path.dirname(location), { recursive: true });
-    fs.copyFileSync(path.join(source, file), location);
-  }
-  fs.writeFileSync(manifest, JSON.stringify({ ...example, modules: [...example.modules, 'backend'] }));
-  const invalid = validate(tmp, manifest);
-  assert.equal(invalid.status, 1);
-  assert.match(invalid.stderr, /backend/);
+test('兼容未指定脚手架版本且只选择部分能力的旧系统清单', t => {
+  const manifest = readJson(example);
+  delete manifest.$schema;
+  delete manifest.scaffold_version;
+  manifest.version = '3.1.4';
+  manifest.modules.reverse();
+  manifest.id = 'wanxin-system';
+  manifest.package = { group: 'com.wanxin', name: manifest.id };
+  manifest.capabilities = manifest.capabilities.filter(id => id !== 'structured-logging');
+  const file = path.join(tempDirectory(t), 'system.manifest.json');
+  fs.writeFileSync(file, JSON.stringify(manifest));
+  const result = validate(root, file);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(`Scaffold: ${readJson(example).scaffold_version}`));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), manifest);
+});
 
-  fs.writeFileSync(manifest, JSON.stringify(example));
-  assert.equal(validate(tmp, manifest).status, 0);
+for (const [name, change, problem] of [
+  ['模板版本不存在', m => m.template.version = '9.9.9', /version|版本/],
+  ['脚手架版本不兼容', m => m.scaffold_version = '9.9.9', /scaffold_version|脚手架/],
+  ['非法的包名', m => m.package.group = 'com..factory', /group/],
+  ['空白 schema 地址', m => m.$schema = '  ', /schema/],
+  ['未声明的模板', m => m.template.id = 'erp', /erp|template\.yaml/],
+  ['空白系统名称', m => m.name = '   ', /name/],
+  ['顶层未知字段', m => m.typo = true, /typo/],
+  ['模板未知字段', m => m.template.typo = true, /typo/],
+  ['包未知字段', m => m.package.typo = true, /typo/],
+  ['以目录代替模块', m => m.modules.push('backend'), /backend/],
+  ['缺少后端模块', m => m.modules = ['frontend'], /sys-|modules/],
+  ['缺少前端模块', m => m.modules = m.modules.filter(id => id !== 'frontend'), /frontend/],
+  ['模块重复', m => m.modules.push('frontend'), /modules|frontend/],
+  ['未登记的能力', m => m.capabilities.push('unknown-feature'), /unknown-feature/],
+  ['跨模板选用能力', m => m.capabilities.push('wms-inventory-core'), /wms-inventory-core/],
+  ['未上线的能力', m => m.capabilities.push('identity'), /identity/],
+  ['能力重复', m => m.capabilities.push('testing'), /capabilities|testing/],
+  ['未显式选择依赖', m => m.capabilities = m.capabilities.filter(id => id !== 'testing'), /testing/],
+]) {
+  test(`拒绝${name}`, t => {
+    const manifest = readJson(example);
+    change(manifest);
+    const file = path.join(tempDirectory(t), 'system.manifest.json');
+    fs.writeFileSync(file, JSON.stringify(manifest));
+    rejected(validate(root, file), problem);
+  });
+}
+
+for (const [name, change, problem] of [
+  ['脚手架版本不匹配', c => c.scaffoldVersion = '9.9.9', /scaffold|脚手架/],
+  ['能力已废弃', (_, entry) => entry.status = 'deprecated', /testing|deprecated/],
+  ['依赖未登记', (_, entry) => entry.dependencies = ['missing'], /missing/],
+  ['能力 ID 重复', (c, entry) => c.capabilities.push(entry), /testing/],
+  ['依赖重复', (_, entry) => entry.dependencies = ['configuration', 'configuration'], /configuration/],
+  ['依赖未上线', (_, entry) => entry.dependencies = ['identity'], /identity|planned/],
+  ['依赖成环', (_, entry) => entry.dependencies = ['java-maven-backend'], /循环|环路|cycle/],
+]) {
+  test(`指定能力目录时拒绝${name}`, t => {
+    const catalog = readJson('catalog/capabilities.json');
+    const entry = catalog.capabilities.find(c => c.id === 'testing');
+    change(catalog, entry);
+    const file = path.join(tempDirectory(t), 'custom.json');
+    fs.writeFileSync(file, JSON.stringify(catalog));
+    rejected(validate(root, example, file), problem);
+  });
+}
+
+// 在隔离副本里改变模板，不改动仓库中的真实文件。
+function fixture(t, ...extraDirs) {
+  const tmp = tempDirectory(t);
+  for (const dir of ['scripts', 'catalog', 'templates/basic_system', ...extraDirs]) {
+    fs.cpSync(path.join(root, dir), path.join(tmp, dir), {
+      recursive: true,
+      filter: file => !['target', 'dist', 'node_modules'].includes(path.basename(file)),
+    });
+  }
+  return tmp;
+}
+
+test('缺少工程文件时不能回退到平铺位置', t => {
+  const tmp = fixture(t);
+  const valid = validate(tmp);
+  assert.equal(valid.status, 0, valid.stderr);
+  const template = path.join(tmp, 'templates/basic_system');
   for (const file of ['backend/sys-domain/pom.xml', 'backend/pom.xml', 'frontend/package.json']) {
     const location = path.join(template, file);
-    const misplaced = path.join(template, file.split('/').slice(1).join('/'));
+    const misplaced = path.join(template, ...file.split('/').slice(1));
     fs.mkdirSync(path.dirname(misplaced), { recursive: true });
     fs.renameSync(location, misplaced);
-    const result = validate(tmp, manifest);
+    const result = validate(tmp);
     assert.equal(result.status, 1);
     assert.ok(result.stderr.includes(path.normalize(file)), result.stderr);
     fs.renameSync(misplaced, location);
   }
+});
+
+for (const [file, before, after, problem] of [
+  ['template.yaml', 'id: basic_system', 'id: wrong_system', /wrong_system|template\.yaml/],
+  ['template.yaml', 'scaffold_version: 0.1.0', 'scaffold_version: 9.9.9', /scaffold|脚手架/],
+  ['template.yaml', 'kind: system_template', 'kind: system_template\nkind: business_template', /kind/],
+  ['template.yaml', '  - sys-domain', '  - sys-missing', /sys-domain|sys-missing/],
+  ['template.yaml', '  - health-check', '  - missing-capability', /missing-capability/],
+  ['template.yaml', '  - testing', '  - health-check', /health-check/],
+  ['frontend/package.json', '"build":', '"start":', /scripts.build|package\.json/],
+  ['frontend/package.json', '"scripts":', '"scripts": BROKEN', /package\.json/],
+  ['backend/sys-api/pom.xml', '<artifactId>basic-system</artifactId>', '<artifactId>wrong-parent</artifactId>', /parent\.artifactId/],
+  ['backend/pom.xml', '<module>sys-domain</module>', '<!-- <module>sys-domain</module> -->', /sys-domain/],
+  ['backend/sys-domain/pom.xml', '<artifactId>sys-domain</artifactId>', '<artifactId>other</artifactId>', /artifactId|sys-domain/],
+]) {
+  test(`拒绝 ${file} 中的错误声明 ${after}`, t => {
+    const tmp = fixture(t);
+    const location = path.join(tmp, 'templates/basic_system', file);
+    const source = fs.readFileSync(location, 'utf8');
+    assert.ok(source.includes(before), before);
+    fs.writeFileSync(location, source.replace(before, after));
+    rejected(validate(tmp), problem);
+  });
+}
+
+test('CRM 的基础模板也必须通过元数据和工程检查', t => {
+  const tmp = fixture(t, 'templates/crm');
+  const manifest = 'templates/crm/system.manifest.example.json';
+  const valid = validate(tmp, manifest);
+  assert.equal(valid.status, 0, valid.stderr);
+  const parent = path.join(tmp, 'templates/basic_system/template.yaml');
+  fs.writeFileSync(parent, fs.readFileSync(parent, 'utf8').replace('  - testing', '  - unknown-feature'));
+  rejected(validate(tmp, manifest), /basic_system.*unknown-feature/);
 });

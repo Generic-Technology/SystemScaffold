@@ -5,8 +5,17 @@ version: 0.1.0
 scaffold_version: 0.1.0
 kind: system_template
 
-# 第一版只声明系统级基础能力，具体行业模块由生成后的系统实例扩展。
-# 能力 ID 与 catalog/capabilities.json 保持一致。
+# 与后端聚合 POM 及独立的前端工程一致，清单必须列出全部模块。
+required_modules:
+  - sys-domain
+  - sys-application
+  - sys-api
+  - sys-api-impl
+  - sys-infra
+  - sys-server
+  - frontend
+
+# 此模板可选的能力。清单选用的能力必须包含其全部依赖。
 capabilities:
   - configuration
   - health-check

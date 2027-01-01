@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { readTemplate, checkProject } from './template.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = process.argv[2] ?? 'templates/basic_system/system.manifest.example.json';
@@ -18,11 +19,6 @@ function readJson(relativePath) {
   }
 }
 
-function requireFile(relativePath) {
-  const stat = fs.statSync(path.resolve(root, relativePath), { throwIfNoEntry: false });
-  assert(stat?.isFile(), `缺少模板文件：${relativePath}`);
-}
-
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
@@ -34,28 +30,32 @@ function assertSemver(value, field) {
 }
 
 function assertUnique(values, field) {
-  assert(new Set(values).size === values.length, `${field} 存在重复项`);
+  const seen = new Set();
+  for (const value of values) {
+    assert(!seen.has(value), `${field} 存在重复项 ${value}`);
+    seen.add(value);
+  }
 }
 
 function validateCatalog(catalog) {
-  assert(catalog && typeof catalog === 'object', '能力目录必须是对象');
+  assert(catalog && typeof catalog === 'object' && !Array.isArray(catalog), '能力目录必须是对象');
   assertSemver(catalog.catalogVersion, 'catalogVersion');
+  assertSemver(catalog.scaffoldVersion, 'scaffoldVersion');
   assert(Array.isArray(catalog.capabilities) && catalog.capabilities.length > 0, '能力目录不能为空');
-  const ids = catalog.capabilities.map((capability) => capability.id);
-  assertUnique(ids, '能力目录 id');
+  const capabilities = new Map();
   for (const capability of catalog.capabilities) {
+    assert(capability && typeof capability === 'object' && !Array.isArray(capability), '能力目录中的每项必须为对象');
     assert(typeof capability.id === 'string' && /^[a-z][a-z0-9-]*$/.test(capability.id), `能力 id 无效：${capability.id}`);
-    assert(typeof capability.name === 'string' && capability.name.length > 0, `能力 ${capability.id}.name 不能为空`);
+    assert(!capabilities.has(capability.id), `能力目录 id 重复 ${capability.id}`);
+    capabilities.set(capability.id, capability);
+    assert(typeof capability.name === 'string' && capability.name.trim().length > 0, `能力 ${capability.id}.name 不能为空`);
     assertSemver(capability.version, `能力 ${capability.id}.version`);
     assert(['available', 'planned', 'deprecated'].includes(capability.status), `能力 ${capability.id}.status 无效`);
-    assert(typeof capability.scope === 'string' && capability.scope.length > 0, `能力 ${capability.id}.scope 不能为空`);
-    assert(typeof capability.description === 'string' && capability.description.length > 0, `能力 ${capability.id}.description 不能为空`);
+    assert(typeof capability.scope === 'string' && capability.scope.trim().length > 0, `能力 ${capability.id}.scope 不能为空`);
+    assert(typeof capability.description === 'string' && capability.description.trim().length > 0, `能力 ${capability.id}.description 不能为空`);
     assert(Array.isArray(capability.dependencies), `能力 ${capability.id}.dependencies 必须是数组`);
-    for (const dependency of capability.dependencies) {
-      assert(ids.includes(dependency), `能力 ${capability.id} 依赖未声明：${dependency}`);
-    }
+    assertUnique(capability.dependencies, `能力 ${capability.id}.dependencies`);
   }
-  const capabilities = new Map(catalog.capabilities.map((capability) => [capability.id, capability]));
   const visiting = new Set();
   const visited = new Set();
   function visit(id) {
@@ -66,7 +66,12 @@ function validateCatalog(catalog) {
       return;
     }
     visiting.add(id);
-    for (const dependency of capabilities.get(id).dependencies) {
+    const capability = capabilities.get(id);
+    for (const dependency of capability.dependencies) {
+      const target = capabilities.get(dependency);
+      assert(target, `能力 ${id} 依赖未声明：${dependency}`);
+      assert(capability.status !== 'available' || target.status === 'available',
+        `能力 ${id} 依赖的 ${dependency} 当前状态为 ${target.status}`);
       visit(dependency);
     }
     visiting.delete(id);
@@ -78,53 +83,106 @@ function validateCatalog(catalog) {
   return capabilities;
 }
 
-function validateManifest(manifest, catalog) {
-  assert(manifest && typeof manifest === 'object', '系统清单必须是对象');
-  assert(typeof manifest.id === 'string' && /^[a-z][a-z0-9-]*$/.test(manifest.id), 'manifest.id 无效');
-  assert(typeof manifest.name === 'string' && manifest.name.length > 0, 'manifest.name 不能为空');
-  assertSemver(manifest.version, 'manifest.version');
-  assert(manifest.template && typeof manifest.template === 'object', 'manifest.template 必须存在');
-  assert(typeof manifest.template.id === 'string' && /^[a-z][a-z0-9_]*$/.test(manifest.template.id), 'manifest.template.id 无效');
-  assertSemver(manifest.template.version, 'manifest.template.version');
-  const templateDirectory = path.join('templates', manifest.template.id);
-  assert(fs.statSync(path.resolve(root, templateDirectory), { throwIfNoEntry: false })?.isDirectory(),
-    `模板目录不存在：${templateDirectory}`);
-  assert(manifest.package && typeof manifest.package === 'object', 'manifest.package 必须存在');
-  assert(typeof manifest.package.group === 'string' && /^[a-z][a-z0-9_.]*$/.test(manifest.package.group), 'manifest.package.group 无效');
-  assert(typeof manifest.package.name === 'string' && /^[a-z][a-z0-9-]*$/.test(manifest.package.name), 'manifest.package.name 无效');
-  assert(Array.isArray(manifest.modules) && manifest.modules.length > 0, 'manifest.modules 不能为空');
-  assertUnique(manifest.modules, 'manifest.modules');
-  // modules 记录逻辑模块名。backend 是 Maven 聚合工程所在的目录。
-  for (const module of manifest.modules) {
-    assert(typeof module === 'string' && /^[a-z][a-z0-9-]*$/.test(module), `模块 id 无效：${module}`);
-    if (module === 'frontend') {
-      requireFile(path.join(templateDirectory, 'frontend', 'package.json'));
-    } else {
-      assert(module.startsWith('sys-'), `模板未提供模块：${module}`);
-      requireFile(path.join(templateDirectory, 'backend', module, 'pom.xml'));
+// 仅实现仓库本地清单 schema 使用的对象、字符串和字符串数组约束。
+// 清单的 $schema 是编辑器提示，不能覆盖校验规则或触发网络请求。
+function validateShape(value, schema, field) {
+  if (schema.type === 'object') {
+    assert(value && typeof value === 'object' && !Array.isArray(value), `${field} 必须是对象`);
+    for (const key of schema.required) {
+      assert(Object.hasOwn(value, key), `缺少 ${field}.${key}`);
     }
+    for (const [key, child] of Object.entries(value)) {
+      if (!Object.hasOwn(schema.properties, key)) {
+        assert(schema.additionalProperties !== false, `未知字段 ${field}.${key}`);
+        continue;
+      }
+      validateShape(child, schema.properties[key], `${field}.${key}`);
+    }
+  } else if (schema.type === 'array') {
+    assert(Array.isArray(value) && value.length >= schema.minItems, `${field} 必须是非空数组`);
+    value.forEach((item, i) => validateShape(item, schema.items, `${field}[${i}]`));
+    if (schema.uniqueItems) assertUnique(value, field);
+  } else {
+    assert(schema.type === 'string', `不支持的清单字段类型 ${field} ${schema.type}`);
+    assert(typeof value === 'string' && value.length >= (schema.minLength ?? 0), `${field} 必须为有效字符串`);
+    if (schema.pattern) assert(new RegExp(schema.pattern).test(value), `${field} 格式无效 ${value}`);
   }
-  if (manifest.modules.some(module => module.startsWith('sys-'))) {
-    requireFile(path.join(templateDirectory, 'backend', 'pom.xml'));
-  }
-  assert(Array.isArray(manifest.capabilities) && manifest.capabilities.length > 0, 'manifest.capabilities 不能为空');
-  assertUnique(manifest.capabilities, 'manifest.capabilities');
-  for (const capabilityId of manifest.capabilities) {
-    const capability = catalog.get(capabilityId);
-    assert(capability, `manifest 引用了未登记的能力：${capabilityId}`);
-    assert(capability.status === 'available', `能力 ${capabilityId} 当前状态为 ${capability.status}，不可用于生成`);
+}
+
+function validateSelection(ids, capabilities, field, offered) {
+  for (const id of ids) {
+    const capability = capabilities.get(id);
+    assert(capability, `${field} 引用了未登记的能力 ${id}`);
+    assert(capability.status === 'available', `${field} 能力 ${id} 当前状态为 ${capability.status}`);
+    assert(!offered || offered.includes(id), `${field} 选择的能力 ${id} 未在当前模板的 capabilities 中提供`);
     for (const dependency of capability.dependencies) {
-      assert(manifest.capabilities.includes(dependency), `能力 ${capabilityId} 缺少依赖：${dependency}`);
+      assert(ids.includes(dependency), `${field} 中的能力 ${id} 缺少依赖 ${dependency}`);
     }
   }
 }
 
+function validateTemplate(id, scaffoldVersion, capabilities) {
+  const directory = path.join(root, 'templates', id);
+  const template = readTemplate(directory);
+  const field = `${id}/template.yaml`;
+  assert(template.id === id, `${field} 的 id ${template.id} 与模板目录不一致`);
+  assertSemver(template.version, `${field}.version`);
+  assertSemver(template.scaffold_version, `${field}.scaffold_version`);
+  assert(template.scaffold_version === scaffoldVersion,
+    `${field} 的 scaffold_version ${template.scaffold_version} 与能力目录 scaffoldVersion ${scaffoldVersion} 不一致`);
+  if (template.kind === 'business_template') {
+    const base = template.base_template;
+    assert(base && /^[a-z][a-z0-9_]*$/.test(base) && base !== id, `${field}.base_template 无效 ${base}`);
+  } else {
+    assert(template.kind === 'system_template', `${field}.kind 无效 ${template.kind}`);
+    assert(!template.base_template, `${field} 基础模板不能声明 base_template`);
+  }
+
+  const required = template.required_modules;
+  assertUnique(required, `${field}.required_modules`);
+  assert(required.includes('frontend') && required.some(name => name.startsWith('sys-')),
+    `${field}.required_modules 必须包含 frontend 和后端模块`);
+  for (const name of required) {
+    assert(name === 'frontend' || /^sys-[a-z][a-z0-9-]*$/.test(name), `${field}.required_modules 中的模块无效 ${name}`);
+  }
+  assertUnique(template.extension_points, `${field}.extension_points`);
+  assertUnique(template.capabilities, `${field}.capabilities`);
+  validateSelection(template.capabilities, capabilities, `${field}.capabilities`);
+  checkProject(directory, required);
+  return template;
+}
+
+function validateManifest(manifest, catalog) {
+  const capabilities = validateCatalog(catalog);
+  validateShape(manifest, readJson('catalog/system-manifest.schema.json'), 'manifest');
+  const { id, version } = manifest.template;
+  const template = validateTemplate(id, catalog.scaffoldVersion, capabilities);
+  assert(version === template.version, `template.version 为 ${version}，${id} 当前提供 ${template.version}`);
+  // 兼容尚未记录脚手架版本的旧系统，仅在未提供字段时采用模板值。
+  const scaffoldVersion = manifest.scaffold_version ?? template.scaffold_version;
+  assert(scaffoldVersion === template.scaffold_version,
+    `manifest.scaffold_version 为 ${scaffoldVersion}，模板要求 ${template.scaffold_version}`);
+
+  if (template.base_template) {
+    const base = validateTemplate(template.base_template, scaffoldVersion, capabilities);
+    assert(base.kind === 'system_template', `base_template ${base.id} 必须是基础模板`);
+  }
+  for (const name of template.required_modules) {
+    assert(manifest.modules.includes(name), `manifest.modules 缺少模板必需模块 ${name}`);
+  }
+  for (const name of manifest.modules) {
+    assert(template.required_modules.includes(name), `manifest.modules 包含模板未提供的模块 ${name}`);
+  }
+  validateSelection(manifest.capabilities, capabilities, 'manifest.capabilities', template.capabilities);
+  return scaffoldVersion;
+}
+
 try {
-  const catalog = validateCatalog(readJson(catalogPath));
   const manifest = readJson(manifestPath);
-  validateManifest(manifest, catalog);
+  const scaffoldVersion = validateManifest(manifest, readJson(catalogPath));
   console.log(`Manifest valid: ${manifest.id}`);
   console.log(`Template: ${manifest.template.id}@${manifest.template.version}`);
+  console.log(`Scaffold: ${scaffoldVersion}`);
   console.log(`Modules: ${manifest.modules.length}`);
   console.log(`Capabilities: ${manifest.capabilities.join(', ')}`);
 } catch (error) {

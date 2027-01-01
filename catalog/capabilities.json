@@ -1,5 +1,6 @@
 {
   "catalogVersion": "0.1.0",
+  "scaffoldVersion": "0.1.0",
   "capabilities": [
     {
       "id": "configuration",

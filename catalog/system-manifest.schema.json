@@ -5,9 +5,11 @@
   "type": "object",
   "required": ["id", "name", "version", "template", "package", "modules", "capabilities"],
   "properties": {
+    "$schema": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
-    "name": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "scaffold_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
     "template": {
       "type": "object",
       "required": ["id", "version"],
@@ -21,7 +23,7 @@
       "type": "object",
       "required": ["group", "name"],
       "properties": {
-        "group": {"type": "string", "pattern": "^[a-z][a-z0-9_.]*$"},
+        "group": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"},
         "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
       },
       "additionalProperties": false
