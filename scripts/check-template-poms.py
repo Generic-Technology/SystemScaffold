@@ -1,5 +1,6 @@
 """核对模板的 Maven 聚合工程和实际子模块。只解析 XML，不执行 Maven。"""
 
+import json
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -29,21 +30,22 @@ def check(backend, expected):
         raise SystemExit(f"{pom} 的 modules {modules} 与 template.yaml 的 required_modules {sorted(expected)} 不一致")
 
     # 只检查项目自身的 artifactId，排除 parent 和 dependencies 中的同名元素。
+    coordinates = {key: parent.findtext(key, "", NS).strip() for key in ("groupId", "artifactId", "version")}
     for name in sorted(expected):
         path = backend / name / "pom.xml"
         project = read_project(path)
         artifact = project.findtext("artifactId", "", NS).strip()
         if artifact != name:
             raise SystemExit(f"{path} 的 artifactId 为 {artifact}，预期为 {name}")
-        for field in ("groupId", "artifactId", "version"):
-            value = parent.findtext(field, "", NS).strip()
+        for field, value in coordinates.items():
             if not value or project.findtext(f"parent/{field}", "", NS).strip() != value:
                 raise SystemExit(f"{path} 的 parent.{field} 与 {pom} 不一致")
 
     extra = sorted(p.parent.name for p in backend.glob("sys-*/pom.xml") if p.parent.name not in expected)
     if extra:
         raise SystemExit(f"{pom} 未登记实际模块 {extra}")
+    return coordinates
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]), set(sys.argv[2:]))
+    print(json.dumps(check(Path(sys.argv[1]), set(sys.argv[2:]))))

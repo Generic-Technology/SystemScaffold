@@ -4,5 +4,5 @@ import com.company.system.api.ApiResponse;
 
 import java.util.UUID;
 
-public record GetDemoResponse(UUID demoId, int itemCount) implements ApiResponse {
+public record DeleteDemoResponse(UUID id) implements ApiResponse {
 }

@@ -1,0 +1,14 @@
+[Unit]
+Description=basic-system
+After=network.target
+
+[Service]
+User=app
+WorkingDirectory=/srv/basic-system
+EnvironmentFile=/etc/basic-system/backend.env
+ExecStart=/usr/bin/java -jar /srv/basic-system/server.jar
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

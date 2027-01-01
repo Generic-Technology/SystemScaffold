@@ -1,30 +1,42 @@
 package com.company.system.apiimpl.demo;
 
-import com.company.system.api.demo.CreateDemoRequest;
-import com.company.system.api.demo.CreateDemoResponse;
-import com.company.system.api.demo.GetDemoRequest;
-import com.company.system.api.demo.GetDemoResponse;
-import com.company.system.api.demo.DemoApi;
-import com.company.system.application.service.demo.CreateDemoCommand;
-import com.company.system.application.service.demo.GetDemoQuery;
-import com.company.system.application.service.demo.DemoApplicationService;
+import com.company.system.api.demo.*;
+import com.company.system.application.service.demo.*;
 
 public final class DemoApiImpl implements DemoApi {
-    private final DemoApplicationService demoApplicationService;
+    private final DemoApplicationService service;
 
-    public DemoApiImpl(DemoApplicationService demoApplicationService) {
-        this.demoApplicationService = demoApplicationService;
+    public DemoApiImpl(DemoApplicationService service) {
+        this.service = service;
     }
 
     @Override
-    public CreateDemoResponse create(CreateDemoRequest request) {
-        var result = demoApplicationService.create(new CreateDemoCommand(request.demoId()));
-        return new CreateDemoResponse(result.demoId());
+    public DemoResponse create(CreateDemoRequest request) {
+        return response(service.create(new CreateDemoCommand(request.name(), request.description())));
     }
 
     @Override
-    public GetDemoResponse get(GetDemoRequest request) {
-        var result = demoApplicationService.get(new GetDemoQuery(request.demoId()));
-        return new GetDemoResponse(result.demoId(), result.itemCount());
+    public DemoResponse get(GetDemoRequest request) {
+        return response(service.get(new GetDemoQuery(request.demoId())));
+    }
+
+    @Override
+    public ListDemosResponse list(ListDemosRequest request) {
+        var items = service.list(new ListDemosQuery()).items();
+        return new ListDemosResponse(items.stream().map(DemoApiImpl::response).toList());
+    }
+
+    @Override
+    public DemoResponse update(UpdateDemoRequest request) {
+        return response(service.update(new UpdateDemoCommand(request.demoId(), request.name(), request.description())));
+    }
+
+    @Override
+    public DeleteDemoResponse delete(DeleteDemoRequest request) {
+        return new DeleteDemoResponse(service.delete(new DeleteDemoCommand(request.demoId())).id());
+    }
+
+    private static DemoResponse response(DemoResult result) {
+        return new DemoResponse(result.id(), result.name(), result.description(), result.updatedAt());
     }
 }

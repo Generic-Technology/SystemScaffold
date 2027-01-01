@@ -4,5 +4,5 @@ import com.company.system.application.result.ApplicationResult;
 
 import java.util.UUID;
 
-public record GetDemoResult(UUID demoId, int itemCount) implements ApplicationResult {
+public record DeleteDemoResult(UUID id) implements ApplicationResult {
 }

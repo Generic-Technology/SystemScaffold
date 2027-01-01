@@ -1,82 +1,66 @@
-# SystemScaffold
+# SystemScaffold 0.2.0
 
-beeOS 的系统资产脚手架集合。
+从系统清单生成独立工程。基础模板提供 Spring Boot 服务、PostgreSQL 持久化、Vue 管理页面和浏览器验收脚本。生成后的系统可在自己的仓库中开发和运行。
 
-## 目录约定
+## 快速验证
 
-```text
-SystemScaffold/
-├── README.md
-├── catalog/
-│   ├── capabilities.json       # 能力目录和版本依赖
-│   └── system-manifest.schema.json
-├── scripts/
-│   ├── validate-manifest.mjs   # 系统清单校验
-│   ├── template.mjs            # 模板元数据和工程检查
-│   ├── check-template-poms.py  # 读取 Maven 聚合关系
-│   └── validate-manifest.test.mjs
-└── templates/
-    └── <template_id>/
-        ├── template.yaml      # 模板元数据和版本
-        ├── system.manifest.example.json
-        ├── README.md          # 模板说明
-        ├── backend/           # Java 后端
-        │   ├── pom.xml        # Maven 聚合工程
-        │   └── sys-*/         # 六个后端模块
-        └── frontend/          # 独立前端工程
+在仓库根目录执行以下命令。默认验收使用 [AI 工厂示例清单](examples/factory-ai-system.json)，用新的包名和产品名在临时目录生成工程，构建前后端，并启动隔离的 PostgreSQL、Spring Boot 和 Vite 服务。示例只演示通用记录管理，未接入企业 ERP 或模型服务。
+
+```bash
+node --test scripts/*.test.mjs
+node scripts/verify-system.mjs
 ```
 
-每个模板使用 `templates/<template_id>` 目录维护。生成出的公司系统是独立仓库，在清单中用 `scaffold_version` 和 `template.version` 分别记录脚手架版本和模板版本。
-
-模板按需在 `backend/` 和 `frontend/` 同级增加以下目录，有实际内容时再创建。
-
-| 目录 | 用途 |
+| 环节 | 需要的本地工具 |
 | --- | --- |
-| `deploy/` | 部署配置、发布和回滚 |
-| `ops/` | 运行巡检、监控、备份和恢复演练 |
-| `docs/` | 架构、接口和开发文档 |
-| `scripts/` | 当前系统的构建、启动和验证脚本 |
+| 校验清单、生成源码 | Node.js 18+、Python 3.8+，仅用标准库 |
+| 完整构建 | JDK 21、Maven 3.9.1+、Node.js 22.12+、npm |
+| 端到端验收 | 非 root 用户，PATH 中可用的 PostgreSQL 服务端工具 `initdb`、`pg_ctl`、`createdb` 和 Playwright Chromium。已在 PostgreSQL 16 验证 |
 
-仓库根目录的 `scripts/` 存放跨模板工具。模板内部的脚本随系统独立维护。
+首次使用须能获取 Maven 和 npm 依赖，或已在本机缓存。尚未安装对应版本的 Chromium 时，在仓库根目录运行以下命令。
 
-## 当前模板
+```bash
+(cd templates/basic_system/frontend && npm ci --include=dev && npx playwright install chromium)
+```
 
-- `basic_system` 是第一个基础系统模板，包含 Java Maven 多模块后端骨架和无依赖前端入口。
-- `wms` 是基于 `basic_system` 生成的仓储管理系统业务脚手架，覆盖仓库、库位、入库、库存和出库核心流程。
-- `crm` 是基于 `basic_system` 生成的客户关系管理系统业务脚手架，覆盖客户、联系人和销售机会最小闭环。
-- `erp`、`ehr` 目前是模板占位目录，暂不初始化脚手架内容。
+验收脚本检查空库迁移、异常响应、请求追踪、页面新增、编辑、查询和详情，重启 Java 进程后再次读取原记录，最后在手机宽度删除记录并验证 404。临时集群使用随机账号和端口，无需配置现有数据库。设置 `VERIFY_SCREENSHOT_DIR` 可将桌面与移动端截图保存到指定目录。
+
+## 生成并保留一个项目
+
+复制[示例清单](examples/factory-ai-system.json)，修改 `id`、`name`、`package` 和 `version`。`package.group` 同时用作 Maven groupId 与 Java 根包，`package.name` 用作聚合工程 artifactId。明确填写 `template.version` 和 `scaffold_version`。生成器会在写文件前检查必需模块、能力和依赖，详见[能力与版本规则](catalog/README.md)。
+
+```bash
+node scripts/validate-manifest.mjs examples/factory-ai-system.json
+node scripts/generate-system.mjs --manifest examples/factory-ai-system.json --output ../factory-ai-system
+node scripts/verify-system.mjs --system ../factory-ai-system
+```
+
+生成器校验输入，复制源码，替换工程坐标、Java 包路径、扫描位置、测试和前端名称，写入 `system.manifest.json` 和本地 schema。目标路径必须尚不存在或为空目录。不会覆盖现有项目，也不会执行构建、初始化 Git、部署或连接数据库。开发机的依赖、构建结果和本地环境文件不随模板复制。
+
+`--system` 会在指定工程运行 Maven、npm 和项目自带的验收脚本，请用于可信的生成工程。若只想临时验证另一份清单，使用 `node scripts/verify-system.mjs --manifest <路径>`，验证完会清理临时工程。生成与验收命令从当前工作目录解析相对路径，单独运行 `validate-manifest.mjs [清单] [能力目录]` 时沿用仓库根目录。
+
+## 模板演进
+
+模板按通用架构、能力实现和自动化验收结果演进。已生成的系统独立发布。已有项目需要升级时，在项目侧评估代码和数据迁移，脚手架的校验规则对所有项目一致。
+
+## 模板范围
+
+| 模板 | 内容 | 自动验收范围 |
+| --- | --- | --- |
+| [basic_system](templates/basic_system/README.md) | Spring Boot、MyBatis、Flyway、Vue 3、TypeScript、Element Plus、Demo 增删改查 | 六模块约束、接口测试、前端构建、真实数据库与浏览器 |
+| [crm](templates/crm/README.md) | 客户、联系人、商机和静态工作台 | 生成、Java 架构与契约、静态前端构建 |
+| [wms](templates/wms/README.md) | 仓库、库位、入库、库存和出库 | 生成、Java 架构与契约、静态前端构建 |
+
+`erp`、`ehr` 是预留目录。模板通过 `template.yaml` 登记模块、能力和扩展点。`backend/` 聚合六个 `sys-*` 子模块，`frontend/` 为独立前端。`deploy/`、`ops/`、`docs/` 和 `scripts/` 按实际需要同级增加。仓库根目录的 `scripts/` 管理跨模板工具，模板内的脚本随系统交付。
 
 ## 构建模板
-
-清单校验使用 Node.js 18+ 和 Python 3.8+ 的标准库，无需安装第三方包。构建模板还需要 JDK 21、Maven 和 npm。
-
-从仓库根目录运行以下命令。将 `basic_system` 换成 `crm` 或 `wms` 即可验证对应模板。
 
 ```bash
 template=templates/basic_system
 node scripts/validate-manifest.mjs "$template/system.manifest.example.json"
-mvn -f "$template/backend/pom.xml" verify
+mvn -B -itr -f "$template/backend/pom.xml" clean verify
+if [ -f "$template/frontend/package-lock.json" ]; then npm --prefix "$template/frontend" ci --include=dev; fi
 npm --prefix "$template/frontend" run build
 ```
 
-清单的 `modules` 使用逻辑名称。例如，`sys-domain` 对应 `backend/sys-domain/pom.xml`，`frontend` 对应 `frontend/package.json`。目录名 `backend`、`deploy` 和 `ops` 不作为模块登记。
-
-## 模板边界
-
-- 模板目录本身就是项目骨架，不再增加 `files/` 中间层。
-- 公司的组织规则、领域模型和外部集成放在生成后的系统实例中。
-- 生成器和更完整的组件实现会在能力目录稳定后继续增加。
-
-## 系统清单和能力目录
-
-[能力目录](catalog/capabilities.json)登记全局能力。[模板元数据](templates/basic_system/template.yaml)声明该模板的必需模块和可选能力。[系统清单](templates/basic_system/system.manifest.example.json)记录具体项目的选择。详细规则见[清单校验说明](catalog/README.md)。
-
-从仓库根目录运行校验和回归测试。校验器默认使用 `basic_system` 的示例清单，也可接收外部系统清单和可选的能力目录。相对路径从 SystemScaffold 仓库根目录解析。
-
-```bash
-node scripts/validate-manifest.mjs
-node scripts/validate-manifest.mjs templates/crm/system.manifest.example.json catalog/capabilities.json
-node --test scripts/validate-manifest.test.mjs
-```
-
-校验器读取清单、模板和工程文件，检查版本、模块、能力及依赖。通过时退出码为 0，失败时退出码为 1，标准错误输出给出具体字段或文件。校验过程不生成代码，也不执行模板的构建脚本。
+将 `basic_system` 换成 `crm` 或 `wms` 即可单独构建业务模板。[运行说明](templates/basic_system/README.md)介绍生成后的独立启动方式。

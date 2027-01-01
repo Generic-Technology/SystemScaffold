@@ -6,9 +6,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { readTemplate, checkProject } from './template.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const manifestPath = process.argv[2] ?? 'templates/basic_system/system.manifest.example.json';
-const catalogPath = process.argv[3] ?? 'catalog/capabilities.json';
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function readJson(relativePath) {
   const absolutePath = path.resolve(root, relativePath);
@@ -148,18 +146,37 @@ function validateTemplate(id, scaffoldVersion, capabilities) {
   assertUnique(template.extension_points, `${field}.extension_points`);
   assertUnique(template.capabilities, `${field}.capabilities`);
   validateSelection(template.capabilities, capabilities, `${field}.capabilities`);
-  checkProject(directory, required);
-  return template;
+  assertUnique(template.required_capabilities, `${field}.required_capabilities`);
+  for (const name of template.required_capabilities) {
+    assert(template.capabilities.includes(name), `${field}.required_capabilities 包含未提供的能力 ${name}`);
+  }
+  const { coordinates, frontend } = checkProject(directory, required);
+  assert([template.version, `${template.version}-SNAPSHOT`].includes(coordinates.version),
+    `${id}/backend/pom.xml 版本 ${coordinates.version} 与模板版本 ${template.version} 不一致`);
+  assert(frontend.version === template.version,
+    `${id}/frontend/package.json 版本 ${frontend.version} 与模板版本 ${template.version} 不一致`);
+  return { ...template, coordinates };
 }
+
+// package.group 也是生成项目的 Java 根包，必须能直接写入 package 语句。
+const reserved = new Set((
+  'abstract assert boolean break byte case catch char class const continue default do double else enum ' +
+  'extends final finally float for goto if implements import instanceof int interface long native new ' +
+  'package private protected public return short static strictfp super switch synchronized this throw ' +
+  'throws transient try void volatile while true false null _'
+).split(' '));
 
 function validateManifest(manifest, catalog) {
   const capabilities = validateCatalog(catalog);
   validateShape(manifest, readJson('catalog/system-manifest.schema.json'), 'manifest');
+  const parts = manifest.package.group.split('.');
+  assert(parts[0] !== 'java' && parts.every(part => !reserved.has(part)),
+    'manifest.package.group 不能使用 java 根包或 Java 保留字');
+  assert(!manifest.modules.includes(manifest.package.name), 'manifest.package.name 与子模块重名');
   const { id, version } = manifest.template;
   const template = validateTemplate(id, catalog.scaffoldVersion, capabilities);
   assert(version === template.version, `template.version 为 ${version}，${id} 当前提供 ${template.version}`);
-  // 兼容尚未记录脚手架版本的旧系统，仅在未提供字段时采用模板值。
-  const scaffoldVersion = manifest.scaffold_version ?? template.scaffold_version;
+  const scaffoldVersion = manifest.scaffold_version;
   assert(scaffoldVersion === template.scaffold_version,
     `manifest.scaffold_version 为 ${scaffoldVersion}，模板要求 ${template.scaffold_version}`);
 
@@ -174,18 +191,26 @@ function validateManifest(manifest, catalog) {
     assert(template.required_modules.includes(name), `manifest.modules 包含模板未提供的模块 ${name}`);
   }
   validateSelection(manifest.capabilities, capabilities, 'manifest.capabilities', template.capabilities);
-  return scaffoldVersion;
+  const missing = template.required_capabilities.filter(id => !manifest.capabilities.includes(id));
+  assert(!missing.length, `manifest.capabilities 缺少 ${id} 的必需能力 ${missing.join(', ')}`);
+  return { manifest, coordinates: template.coordinates };
 }
 
-try {
-  const manifest = readJson(manifestPath);
-  const scaffoldVersion = validateManifest(manifest, readJson(catalogPath));
-  console.log(`Manifest valid: ${manifest.id}`);
-  console.log(`Template: ${manifest.template.id}@${manifest.template.version}`);
-  console.log(`Scaffold: ${scaffoldVersion}`);
-  console.log(`Modules: ${manifest.modules.length}`);
-  console.log(`Capabilities: ${manifest.capabilities.join(', ')}`);
-} catch (error) {
-  console.error(`Manifest invalid: ${error.message}`);
-  process.exitCode = 1;
+export function loadDefinition(file, catalogFile = 'catalog/capabilities.json') {
+  return validateManifest(readJson(file), readJson(catalogFile));
+}
+
+if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const file = process.argv[2] ?? 'templates/basic_system/system.manifest.example.json';
+    const { manifest } = loadDefinition(file, process.argv[3]);
+    console.log(`Manifest valid: ${manifest.id}`);
+    console.log(`Template: ${manifest.template.id}@${manifest.template.version}`);
+    console.log(`Scaffold: ${manifest.scaffold_version}`);
+    console.log(`Modules: ${manifest.modules.length}`);
+    console.log(`Capabilities: ${manifest.capabilities.join(', ')}`);
+  } catch (error) {
+    console.error(`Manifest invalid: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

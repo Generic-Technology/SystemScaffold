@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.1.0",
-  "scaffoldVersion": "0.1.0",
+  "catalogVersion": "0.2.0",
+  "scaffoldVersion": "0.2.0",
   "capabilities": [
     {
       "id": "configuration",
@@ -53,8 +53,44 @@
       "version": "0.1.0",
       "status": "available",
       "scope": "runtime",
-      "description": "无框架前端入口和构建占位。",
+      "description": "提供独立前端入口及构建命令。",
       "dependencies": []
+    },
+    {
+      "id": "spring-boot",
+      "name": "Spring Boot",
+      "version": "0.2.0",
+      "status": "available",
+      "scope": "runtime",
+      "description": "独立可执行的 Spring Boot 服务及 HTTP 接口。",
+      "dependencies": ["java-maven-backend", "configuration"]
+    },
+    {
+      "id": "postgres-mybatis-flyway",
+      "name": "PostgreSQL, MyBatis and Flyway",
+      "version": "0.2.0",
+      "status": "available",
+      "scope": "runtime",
+      "description": "PostgreSQL 仓储、MyBatis 映射和 Flyway 增量迁移。",
+      "dependencies": ["spring-boot"]
+    },
+    {
+      "id": "vue-frontend",
+      "name": "Vue Frontend",
+      "version": "0.2.0",
+      "status": "available",
+      "scope": "runtime",
+      "description": "Vue 3、TypeScript、Element Plus 和 Vite 前端。",
+      "dependencies": ["frontend-entrypoint"]
+    },
+    {
+      "id": "demo-crud",
+      "name": "Demo CRUD",
+      "version": "0.2.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "可替换的示例管理页面及增删改查接口。",
+      "dependencies": ["postgres-mybatis-flyway", "vue-frontend", "health-check"]
     },
     {
       "id": "identity",

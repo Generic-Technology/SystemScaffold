@@ -1,0 +1,16 @@
+# 本机预览示例。将 frontend/dist 的内容复制到 root 目录并按需修改路径、端口。
+server {
+    listen 127.0.0.1:8081;
+    server_name localhost;
+    root /srv/basic-system/frontend/dist;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Request-Id $request_id;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -3,7 +3,7 @@
   "$id": "system-manifest.schema.json",
   "title": "System Manifest",
   "type": "object",
-  "required": ["id", "name", "version", "template", "package", "modules", "capabilities"],
+  "required": ["id", "name", "version", "scaffold_version", "template", "package", "modules", "capabilities"],
   "properties": {
     "$schema": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
@@ -23,7 +23,7 @@
       "type": "object",
       "required": ["group", "name"],
       "properties": {
-        "group": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"},
+        "group": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$"},
         "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
       },
       "additionalProperties": false

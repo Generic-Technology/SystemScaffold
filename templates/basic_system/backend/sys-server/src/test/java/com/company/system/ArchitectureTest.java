@@ -27,15 +27,14 @@ class ArchitectureTest {
             .whereLayer("Domain").mayNotAccessAnyLayer()
             .whereLayer("Application").mayOnlyAccessLayers("Domain")
             .whereLayer("API").mayNotAccessAnyLayer()
-            .whereLayer("API Impl").mayOnlyAccessLayers("API", "Application", "Domain")
+            .whereLayer("API Impl").mayOnlyAccessLayers("API", "Application")
             .whereLayer("Infra").mayOnlyAccessLayers("Application", "Domain");
 
     @ArchTest
     static final ArchRule apiUsesApplicationContracts = noClasses()
             .that().resideInAPackage(ROOT + ".apiimpl..")
-            .should().dependOnClassesThat().resideInAnyPackage(
-                    ROOT + ".application.service..impl..", ROOT + ".domain.repository..")
-            .because("API 适配层应通过应用服务接口调用业务，不能直接依赖服务实现或仓储")
+            .should().dependOnClassesThat().resideInAPackage(ROOT + ".application.service..impl..")
+            .because("API 适配层应通过应用服务接口调用业务，不能直接依赖服务实现")
             .allowEmptyShould(true);
 
     @ArchTest

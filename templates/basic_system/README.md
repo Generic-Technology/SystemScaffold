@@ -1,21 +1,39 @@
 # basic_system
 
-基础系统模板，作为公司从 0 到 1 创建系统资产的起点。
+Java 21 六模块后端与 Vue 3 管理页面。示例用一条记录演示从页面到领域模型、MyBatis、PostgreSQL 的完整读写流程。模板版本 `0.2.0`，脚手架版本 `0.2.0`。
 
-## 定位
+## 构建与独立验收
 
-这个模板只提供系统级骨架和稳定扩展点，不预设某个行业的业务模型。公司生成系统后，可以在独立仓库中加入自己的领域模块、BeeBox 和外部系统集成。
+在当前工程根目录使用 JDK 21、Maven 3.9.1+、Node.js 22.12+ 和 npm。Maven 测试使用内存替身，验收脚本另行初始化临时 PostgreSQL 集群。
 
-## 版本
+```bash
+mvn -B -itr -f backend/pom.xml clean verify
+npm --prefix frontend ci --include=dev
+npm --prefix frontend run build
+(cd frontend && npx playwright install chromium)
+node scripts/verify.mjs
+```
 
-- 模板版本：`0.1.0`
-- 兼容脚手架版本：`0.1.0`
+已安装 Chromium 时可以跳过安装命令。请使用非 root 账号，确保 PostgreSQL 的 `initdb`、`pg_ctl` 和 `createdb` 在 PATH 中。验收脚本在随机端口启动服务，测试完成后清理临时数据库和进程。
 
-## 当前状态
+## 使用自己的开发数据库
 
-当前版本已经包含 Java 21 + Maven 多模块后端骨架、无依赖的前端入口，以及一个系统清单示例。清单校验器可以检查模板、模块和能力依赖。生成器、具体 Web 框架、数据库实现和升级命令将在后续迭代中补齐。
+准备一个独立的空 PostgreSQL 开发库，给应用账号建表权限。复制 [deploy/.env.example](deploy/.env.example) 到 `deploy/.env`，填写连接信息，使用可在 Bash 中加载的引号。请勿把本地凭据写入版本库。应用启动时 Flyway 在指定库执行 [迁移脚本](backend/sys-infra/src/main/resources/db/migration)，请先核对库名。
 
-模板目录中的 `system.manifest.example.json` 展示了生成系统需要声明的模板、模块和能力。能力必须先登记在仓库根目录的能力目录中，并处于 `available` 状态，才能被系统清单引用。
+```bash
+(
+  set -a
+  source deploy/.env
+  set +a
+  java -jar backend/sys-server/target/sys-server-*.jar
+)
+```
+
+另开终端运行 `npm --prefix frontend run dev`，打开终端中的网址。页面默认通过 Vite 访问 `http://127.0.0.1:8080`。修改后端端口时同步设置 `API_PROXY_TARGET`。详见[前端使用说明](frontend/README.md)和[接口文档](docs/api.md)。
+
+## 部署示例
+
+[systemd 服务样例](deploy/application.service.example)使用单个可执行 JAR，[Nginx 站点样例](deploy/nginx.conf.example)提供静态资源和同源 API 代理。按目标主机调整运行用户、Java 路径、环境文件、端口和目录，将 JAR 放到服务配置指定的 `server.jar`，将前端构建结果放到 Nginx 的 `root` 目录。样例仅监听本机，Demo 尚未接入账号、权限或审计，请勿直接对外开放。
 
 ## 模块边界
 
@@ -28,9 +46,9 @@
 | `sys-infra` | 仓储与外部集成实现 | `sys-domain`、`sys-application` |
 | `sys-server` | 启动入口和组合根 | 按装配需要引用其他系统模块 |
 
-六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。系统清单沿用 `sys-domain` 等模块名和 `frontend`。
+六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。`sys-server` 直接声明装配时使用的五个模块。当前仓储实现只依赖 `sys-domain`，实现应用层 Gateway 时再给 `sys-infra` 增加 `sys-application` 依赖。
 
-`demo` 目录下的领域对象、服务和 API 只用于展示脚手架调用链。具体业务模板应替换或删除这些示例对象，再加入自己的领域模型。
+替换 Demo 时同步调整各模块的 `demo` 包、启动类的 Bean 装配、`DemoWebTest`、前端示例页面与 `scripts/acceptance.mjs`。已执行过的 Flyway 迁移保留原样，后续变更使用新版本脚本。
 
 ## 业务契约
 
@@ -44,31 +62,14 @@
 
 API 和应用服务的实现类以对应接口名加 `Impl` 命名。方法签名使用具体类型，保留各自的业务字段。标记只要求加在方法的直接入参和返回类型上，集合内的明细对象可以保持为普通 DTO。
 
-## 构建
-
-在本模板根目录运行以下命令，分别验证后端并构建前端。
-
-```bash
-mvn -f backend/pom.xml verify
-npm --prefix frontend run build
-```
-
-后端验证包含模块依赖、架构和业务契约检查。
+## 架构和契约检查
 
 - Maven Enforcer 在 `validate` 阶段按模块边界检查同一 `groupId` 下的 `sys-*` 直接依赖。子模块通过 `allowed.system.dependencies` 声明允许的依赖。领域模块还禁止直接或间接引入 Spring 和 MyBatis。
-- [ArchUnit 架构测试](backend/sys-server/src/test/java/com/company/system/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层可以使用经应用层传递可见的领域类型，但不能引用 `domain.repository` 或 `application.service..impl` 下的类。实现 `DomainRepository` 的类应放在 `infra` 包下。
+- [ArchUnit 架构测试](backend/sys-server/src/test/java/com/company/system/ArchitectureTest.java) 在 `sys-server` 中按包检查六个模块之间的生产代码依赖。API 适配层仅依赖 API 和应用层契约。应用层把领域输入错误转换为应用异常，HTTP 适配层再映射为 400。实现 `DomainRepository` 的类应放在 `infra` 包下。
 - [契约测试](backend/sys-server/src/test/java/com/company/system/ContractTest.java) 会检查接口继承、命名、方法签名和实现位置。
 
 仅检查 POM 依赖时可运行 `mvn -f backend/pom.xml validate`。替换 Java 根包名时，将 `ArchitectureTest` 和 `ContractTest` 一并移到新根包。
 
 ## 系统清单
 
-`system.manifest.example.json` 展示了一个系统实例如何选择本模板、后端模块和能力。在 SystemScaffold 仓库根目录运行清单校验。
-
-```bash
-node scripts/validate-manifest.mjs templates/basic_system/system.manifest.example.json
-```
-
-清单只描述系统选择，不替代具体领域模型。生成后的系统仍需要定义自己的领域对象、业务规则和外部集成。
-
-本版只锁定 Java 21、Maven 多模块结构和领域边界，没有引入 Spring Boot 或具体前端框架。
+[清单示例](system.manifest.example.json)列出模板、模块和能力选择。业务数据、凭据和运行环境配置另行管理。

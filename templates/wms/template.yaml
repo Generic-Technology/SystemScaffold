@@ -1,8 +1,8 @@
 id: wms
 name: WMS System
 description: 基于 basic_system 扩展的仓储管理系统业务脚手架
-version: 0.1.0
-scaffold_version: 0.1.0
+version: 0.2.0
+scaffold_version: 0.2.0
 kind: business_template
 base_template: basic_system
 
@@ -16,15 +16,17 @@ required_modules:
   - sys-server
   - frontend
 
-# 此模板可选的能力。清单选用的能力必须包含其全部依赖。
+# 模板实际提供的能力。
 capabilities:
-  - configuration
-  - health-check
-  - structured-logging
   - testing
   - java-maven-backend
   - frontend-entrypoint
   - wms-inventory-core
+
+# 这些能力及其依赖必须在系统清单中显式声明。
+required_capabilities:
+  - wms-inventory-core
+  - frontend-entrypoint
 
 extension_points:
   - warehouse_policies

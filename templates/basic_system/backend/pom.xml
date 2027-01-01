@@ -6,7 +6,7 @@
 
     <groupId>com.company.system</groupId>
     <artifactId>basic-system</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>basic-system</name>
@@ -23,11 +23,25 @@
 
     <properties>
         <java.version>21</java.version>
+        <spring-boot.version>3.4.5</spring-boot.version>
+        <mybatis-spring-boot.version>3.0.4</mybatis-spring-boot.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <!-- 默认不允许直接依赖其他 sys-* 模块，子模块按需声明例外。 -->
         <allowed.system.dependencies/>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <pluginManagement>

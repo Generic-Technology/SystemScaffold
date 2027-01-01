@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.company.system</groupId>
         <artifactId>basic-system</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.2.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>sys-api-impl</artifactId>
@@ -24,6 +24,10 @@
             <groupId>com.company.system</groupId>
             <artifactId>sys-application</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
     </dependencies>
 </project>

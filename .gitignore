@@ -9,3 +9,13 @@
 .DS_Store
 .idea/
 *.iml
+
+# Local settings, E2E artifacts
+.env
+.env.*
+!.env.example
+*.local
+*.log
+*.tsbuildinfo
+**/playwright-report/
+**/test-results/

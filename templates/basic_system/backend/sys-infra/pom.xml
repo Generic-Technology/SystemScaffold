@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.company.system</groupId>
         <artifactId>basic-system</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.2.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>sys-infra</artifactId>
@@ -21,9 +21,9 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.company.system</groupId>
-            <artifactId>sys-application</artifactId>
-            <version>${project.version}</version>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>${mybatis-spring-boot.version}</version>
         </dependency>
     </dependencies>
 </project>

@@ -8,15 +8,17 @@
 | --- | --- | --- |
 | 清单 `version` | 客户系统版本 | 系统独立发布，使用 `x.y.z` |
 | 清单 `template.id` 和 `template.version` | 选定的模板 | 目录名与 `template.yaml` 的 `id` 一致，版本与当前模板精确匹配 |
-| 清单 `scaffold_version` | 脚手架版本 | 与模板 `scaffold_version` 和能力目录 `scaffoldVersion` 三者一致。旧清单省略时沿用模板值 |
+| 清单 `scaffold_version` | 脚手架版本 | 必填，与模板 `scaffold_version` 和能力目录 `scaffoldVersion` 一致 |
 | 能力目录 `catalogVersion` | 目录自身版本 | 独立使用 `x.y.z`，不参与脚手架版本比较 |
 | 能力条目 `version` | 单项能力版本 | 使用 `x.y.z`，由目录管理 |
 
-当前每个模板目录提供一个版本。清单不支持版本范围。新清单应显式记录脚手架版本。校验旧清单时不会回写文件。
+本轮脚手架、能力目录和三个模板均为 `0.2.0`。模板源码中的前端包版本与模板版本一致，Maven 版本允许带 `-SNAPSHOT`。生成独立工程后，前后端构建版本取自系统清单顶层的 `version`。例如，使用模板 `0.2.0` 创建的系统可以从 `0.1.0` 开始发布。
+
+每个模板目录提供一个明确版本。校验、生成和验收共用同一套规则，缺少版本、版本不匹配或必需能力不完整时均报错。已有项目升级时应核对目标版本的清单与工程差异，完成代码迁移后再更新版本声明。
 
 ## 模板与工程
 
-`template.yaml` 使用仓库约定的 YAML 子集。顶层字段使用未加引号的单行文本，`required_modules`、`capabilities` 和 `extension_points` 使用每项缩进两个空格的单层列表。业务模板通过 `base_template` 引用同一脚手架版本的基础模板，自己列出完整模块和能力。
+`template.yaml` 使用仓库约定的 YAML 子集。顶层字段使用未加引号的单行文本，`required_modules`、`capabilities`、`required_capabilities` 和 `extension_points` 使用每项缩进两个空格的单层列表。业务模板通过 `base_template` 引用同一脚手架版本的基础模板，自己列出完整模块和能力。
 
 - 系统清单的顶层、`template` 和 `package` 均拒绝未知字段。项目坐标独立于模板示例坐标。
 - `modules` 与 `required_modules` 必须具有相同的成员，顺序不限。当前三个模板都要求六个后端模块和 `frontend`。
@@ -29,6 +31,12 @@
 
 1. 目录中能力 ID 唯一，依赖必须已登记、无重复且无环。可用能力只能依赖其他可用能力。
 2. 模板和系统只能选择 `available` 状态的能力。`planned` 和 `deprecated` 可以保留在目录中。
-3. 项目可以选择模板提供的部分能力。模板与项目各自都要显式列出所选能力的全部依赖。
+3. `capabilities` 声明模板实际提供的能力，`required_capabilities` 指定其中随源码固定交付的能力。项目清单必须列出必需能力和所有选用能力的完整依赖。生成器按清单生成，不补写项目未选的能力。
 
 例如，`basic_system` 不能选用只由 WMS 提供的 `wms-inventory-core`。WMS 项目选用该能力时，还须列出 `java-maven-backend` 及其依赖 `testing`。
+
+## 生成时的约定
+
+- `package.group` 同时作为 Maven groupId 与 Java 根包，每段都要能用作 Java 包名，不能以数字开头、使用 Java 保留字或占用 `java` 根包。`package.name` 是父工程 artifactId，不能与模块重名。
+- 当前 `basic_system` 交付可运行的 Demo，示例清单显式列出 `demo-crud` 及其依赖，包括 Spring Boot、PostgreSQL、MyBatis、Flyway 和 Vue。可选的 `structured-logging` 决定控制台是否输出 JSON 格式的日志。
+- 生成后 `system.manifest.json` 的 `$schema` 指向本工程 `docs/` 中的副本，独立仓库无需引用脚手架的相对路径。

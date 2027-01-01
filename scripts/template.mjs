@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 // 模板采用有限的 YAML 格式，只接受顶层文本和单层文本列表。
 const requiredFields = ['id', 'name', 'description', 'version', 'scaffold_version', 'kind'];
-const lists = ['required_modules', 'capabilities', 'extension_points'];
+const lists = ['required_modules', 'capabilities', 'required_capabilities', 'extension_points'];
 
 export function readTemplate(directory) {
   const file = path.join(directory, 'template.yaml');
@@ -60,4 +60,5 @@ export function checkProject(directory, modules) {
   if (typeof pkg?.scripts?.build !== 'string' || !pkg.scripts.build.trim()) {
     throw new Error(`${file} 缺少 scripts.build`);
   }
+  return { coordinates: JSON.parse(result.stdout), frontend: pkg };
 }
