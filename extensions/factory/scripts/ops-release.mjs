@@ -57,8 +57,12 @@ async function artifacts(dir) {
     if (!stat(file).isDirectory()) hashes['frontend/dist/' + name] = await digest(file);
   }
   const html = readFileSync(join(dist, 'index.html'), 'utf8');
-  const assets = Array.from(html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g), match => match[1]);
-  assert(assets.some(a => a.endsWith('.js')) && assets.every(a => hashes['frontend/dist/' + a]), '前端静态资源不完整');
+  // 同站点部署时 Vite 会在资源名前添加公共路径，如 /factory/。只允许同一绝对路径前缀。
+  const refs = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g), m => m[1]);
+  const assets = refs.map(ref => ref.match(/^(\/(?:[\w-]+\/)*)(assets\/[\w.-]+)$/));
+  const prefix = assets[0]?.[1];
+  assert(assets.some(a => a?.[2].endsWith('.js')) &&
+    assets.every(a => a && a[1] === prefix && hashes['frontend/dist/' + a[2]]), '前端静态资源不完整或路径不一致');
   return hashes;
 }
 
