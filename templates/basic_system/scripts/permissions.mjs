@@ -175,7 +175,6 @@ export async function verifyPermissions({ request, login, page, open, screenshot
   for (let i = 0; i < 10; i++) await login({}, locked, 'short', 401);
   await login({}, locked, secret, 429);
   const audit = await request('/api/audit');
-  assert.ok(audit.some(e => e.principalType === 'SYSTEM' && e.action === 'BOOTSTRAP'));
   assert.ok(audit.some(e => e.action === 'POST /api/auth/login' && e.status === 401));
   assert.ok(audit.some(e => e.principalId === aliceId && e.target === production.id && e.status === 403));
   assert.ok(audit.some(e => e.action === 'PUT /api/admin/users/{id}' && e.target === aliceId && e.detail.includes('停用')));

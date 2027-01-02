@@ -2,11 +2,12 @@
   "$schema": "../catalog/system-manifest.schema.json",
   "id": "factory-ai-system",
   "name": "AI 工厂经营管理系统",
-  "version": "0.1.0",
-  "scaffold_version": "0.3.0",
+  "version": "1.0.0",
+  "factory": true,
+  "scaffold_version": "0.4.0",
   "template": {
     "id": "basic_system",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "package": {
     "group": "com.factory.management",
@@ -38,6 +39,66 @@
     "field-permissions",
     "audit",
     "admin-console",
-    "demo-crud"
+    "crud-resource"
+  ],
+  "resources": [
+    {
+      "id": "customer",
+      "name": "客户管理",
+      "fields": [
+        {"name": "code", "label": "客户编码", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "客户名称", "type": "string", "required": true},
+        {"name": "region", "label": "市场地区", "type": "string"},
+        {"name": "last_order_date", "label": "最近下单日期", "type": "date"}
+      ]
+    },
+    {
+      "id": "supplier",
+      "name": "供应商管理",
+      "fields": [
+        {"name": "code", "label": "供应商编码", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "供应商名称", "type": "string", "required": true},
+        {"name": "lead_days", "label": "供货周期（天）", "type": "integer"},
+        {"name": "active", "label": "合作中", "type": "boolean"}
+      ]
+    },
+    {
+      "id": "product",
+      "name": "产品管理",
+      "fields": [
+        {"name": "code", "label": "产品款号", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "产品名称", "type": "string", "required": true},
+        {"name": "category", "label": "饰品类别", "type": "string"},
+        {"name": "color", "label": "颜色", "type": "string"},
+        {"name": "supplier_id", "label": "主供应商", "type": "reference", "references": "supplier"},
+        {"name": "cost", "label": "单位成本", "type": "decimal", "sensitive": true}
+      ]
+    },
+    {
+      "id": "followup",
+      "name": "客户跟进",
+      "fields": [
+        {"name": "customer_code", "label": "客户编码", "type": "string", "required": true},
+        {"name": "owner", "label": "跟进人", "type": "string", "required": true},
+        {"name": "next_date", "label": "跟进日期", "type": "date", "required": true},
+        {"name": "styles", "label": "意向款号", "type": "string"},
+        {"name": "note", "label": "沟通摘要", "type": "string", "sensitive": true, "length": 500},
+        {"name": "done", "label": "已跟进", "type": "boolean"}
+      ]
+    },
+    {
+      "id": "design",
+      "name": "新品开发",
+      "fields": [
+        {"name": "code", "label": "开发编号", "type": "string", "required": true, "unique": true},
+        {"name": "name", "label": "项目名称", "type": "string", "required": true},
+        {"name": "stage", "label": "打样阶段", "type": "string", "required": true},
+        {"name": "concept", "label": "系列设计方案", "type": "string", "sensitive": true, "length": 500},
+        {"name": "feedback", "label": "客户反馈", "type": "string", "sensitive": true, "length": 500},
+        {"name": "revision", "label": "修改记录", "type": "string", "sensitive": true, "length": 500},
+        {"name": "finalized", "label": "已定版", "type": "boolean"},
+        {"name": "product_id", "label": "定版产品", "type": "reference", "references": "product", "sensitive": true}
+      ]
+    }
   ]
 }

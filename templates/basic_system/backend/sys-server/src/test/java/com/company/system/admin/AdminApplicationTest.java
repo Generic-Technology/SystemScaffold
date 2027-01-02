@@ -63,10 +63,10 @@ class AdminApplicationTest {
     void rejectsPrivilegedGrantsAndInconsistentScope() {
         for (var command : List.of(
                 new RoleCommand(null, "角色", "ALL", List.of(), List.of("access.manage")),
-                new RoleCommand(null, "角色", "SELF", List.of(), List.of("demo.cost")),
-                new RoleCommand(null, "角色", "CUSTOM", List.of(), List.of("demo.read")),
-                new RoleCommand(null, "角色", "DEPARTMENT", List.of(department), List.of("demo.read")),
-                new RoleCommand(null, "角色", "CUSTOM", List.of(department, department), List.of("demo.read")))) {
+                new RoleCommand(null, "角色", "SELF", List.of(), List.of("missing.field.cost")),
+                new RoleCommand(null, "角色", "CUSTOM", List.of(), List.of("audit.read")),
+                new RoleCommand(null, "角色", "DEPARTMENT", List.of(department), List.of("audit.read")),
+                new RoleCommand(null, "角色", "CUSTOM", List.of(department, department), List.of("audit.read")))) {
             assertThrows(InvalidInputException.class, () -> service.saveRole(command));
         }
         verifyNoInteractions(repository);

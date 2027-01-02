@@ -1,0 +1,77 @@
+{
+  "$schema": "../catalog/system-manifest.schema.json",
+  "id": "factory-base",
+  "name": "AI 工厂基础资料",
+  "version": "0.1.0",
+  "scaffold_version": "0.4.0",
+  "template": {
+    "id": "basic_system",
+    "version": "0.4.0"
+  },
+  "package": {
+    "group": "com.factory.management",
+    "name": "factory-base"
+  },
+  "modules": [
+    "sys-domain",
+    "sys-application",
+    "sys-api",
+    "sys-api-impl",
+    "sys-infra",
+    "sys-server",
+    "frontend"
+  ],
+  "capabilities": [
+    "configuration",
+    "health-check",
+    "structured-logging",
+    "testing",
+    "java-maven-backend",
+    "frontend-entrypoint",
+    "spring-boot",
+    "postgres-mybatis-flyway",
+    "vue-frontend",
+    "identity",
+    "organization",
+    "access-control",
+    "data-scope",
+    "field-permissions",
+    "audit",
+    "admin-console",
+    "crud-resource"
+  ],
+  "resources": [
+    {
+      "id": "customer",
+      "name": "客户管理",
+      "fields": [
+        {"name": "code", "label": "客户编码", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "客户名称", "type": "string", "required": true},
+        {"name": "region", "label": "市场地区", "type": "string"},
+        {"name": "last_order_date", "label": "最近下单日期", "type": "date"}
+      ]
+    },
+    {
+      "id": "supplier",
+      "name": "供应商管理",
+      "fields": [
+        {"name": "code", "label": "供应商编码", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "供应商名称", "type": "string", "required": true},
+        {"name": "lead_days", "label": "供货周期（天）", "type": "integer"},
+        {"name": "active", "label": "合作中", "type": "boolean"}
+      ]
+    },
+    {
+      "id": "product",
+      "name": "产品管理",
+      "fields": [
+        {"name": "code", "label": "产品款号", "type": "string", "length": 48, "required": true, "unique": true},
+        {"name": "name", "label": "产品名称", "type": "string", "required": true},
+        {"name": "category", "label": "饰品类别", "type": "string"},
+        {"name": "color", "label": "颜色", "type": "string"},
+        {"name": "supplier_id", "label": "主供应商", "type": "reference", "references": "supplier"},
+        {"name": "cost", "label": "单位成本", "type": "decimal", "sensitive": true}
+      ]
+    }
+  ]
+}

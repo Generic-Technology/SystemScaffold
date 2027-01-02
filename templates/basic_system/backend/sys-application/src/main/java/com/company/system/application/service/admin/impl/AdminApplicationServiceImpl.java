@@ -91,9 +91,11 @@ public final class AdminApplicationServiceImpl implements AdminApplicationServic
             if (!Permissions.ASSIGNABLE.containsAll(item.permissions())) {
                 throw new InvalidInputException("包含不可授予的权限");
             }
-            if (!item.permissions().contains("demo.read")
-                    && item.permissions().stream().anyMatch(code -> code.startsWith("demo."))) {
-                throw new InvalidInputException("使用示例业务权限需要同时授予 demo.read");
+            for (String permission : item.permissions()) {
+                String read = permission.substring(0, permission.indexOf('.')) + ".read";
+                if (!item.permissions().contains(read)) {
+                    throw new InvalidInputException("使用此权限需要同时授予 " + read);
+                }
             }
             repository.saveRole(item, command.id() == null);
             AuditTrail.change(item.id(), "范围=" + item.scope() + "，部门=" + item.departmentIds()

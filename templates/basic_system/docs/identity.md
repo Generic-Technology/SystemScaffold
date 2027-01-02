@@ -11,19 +11,19 @@
 | `sys_role`、`sys_role_permission`、`sys_role_department` | 每个角色声明一组权限和一种数据范围。指定部门通过关联表存储 |
 | `sys_session` | 存令牌摘要、用户与有效期。每次请求重新读取启用状态、角色、权限与部门 |
 | `sys_audit` | 记录操作主体、事件部门、授权人、操作、对象、时间、状态、请求编号和变更摘要 |
-| `demo` | 记录创建人及创建时部门。成本和利润为两个可独立授权的字段 |
+| `biz_<模块>` | 业务记录固定创建人和创建时部门，可按字段配置单独权限 |
 
-[身份迁移](../backend/sys-infra/src/main/resources/db/migration/V2__identity_and_audit.sql)和[示例归属迁移](../backend/sys-infra/src/main/resources/db/migration/V3__demo_ownership.sql)相互分开。旧示例数据由总部管理员接管。调岗不改变历史业务记录和审计事件的部门。
+[身份迁移](../backend/sys-infra/src/main/resources/db/migration/V2__identity_and_audit.sql)建立企业、目录、管理员和审计相关表。调岗不改变历史业务记录和审计事件的部门。
 
 ## 权限判定
 
 1. 从服务端会话确定主体，按接口所需权限判断是否能调用。`access.manage` 限内置管理员。`audit.read` 独立控制审计查询。角色可以没有业务权限。
 2. 对每一个权限码，合并授予该权限的角色范围。`ALL` 适用全部记录，`SELF` 匹配本人，`DEPARTMENT` 匹配当前部门，`CUSTOM` 仅匹配逐个指定的部门。部门范围均不自动包含下级。空授权不返回业务记录。
-3. 新增要求本人在当前部门具有 `demo.read` 和 `demo.create`。对已有记录，先按 `demo.read` 筛选，再校验该行的编辑或删除权限。列表、详情和写请求均由后端执行检查。
-4. `demo.cost` 与 `demo.profit` 各自控制对应字段的可读范围。修改金额还需要对该条记录有新增或编辑权限。单有字段权限无法修改记录。
+3. 以选用 `product` 模块为例，新增要求本人在当前部门具有 `product.read` 和 `product.create`。对已有记录，先按 `product.read` 筛选，再校验该行的编辑或删除权限。列表、详情和写请求均由后端执行检查。
+4. `product.field.cost` 控制产品成本的可读范围。修改成本还需要对该条记录有新增或编辑权限。单有字段权限无法修改记录。
 5. 审计按 `audit.read` 过滤事件发生时的主体和部门。无认证主体的登录失败与系统初始化事件只在全部范围可见。审计记录操作结果和变更摘要，不保存完整请求或金额快照。
 
-例如，用户同时拥有「全企业查看」和「本人维护」角色。前者仅有 `demo.read`，后者有 `demo.read`、`demo.update` 和 `demo.cost`。该用户可查看全企业记录，只能编辑自己创建的记录，也只能看到本人记录的成本。
+例如，用户同时拥有「全企业查看」和「本人维护」角色。前者仅有 `product.read`，后者有 `product.read`、`product.update` 和 `product.field.cost`。该用户可查看全企业记录，只能编辑自己创建的记录，也只能看到本人记录的成本。
 
 ## 登录与会话
 
@@ -37,4 +37,4 @@
 
 在权限目录中注册业务码，通过新增迁移给内置管理员授权，更新前端权限名和菜单。新增同步 HTTP 业务放在 `/api` 下，使用 `apiimpl` 下可被 Spring 代理的 `@RestController`。写接口使用 `@PostMapping`、`@PutMapping`、`@PatchMapping` 或 `@DeleteMapping`。控制器或方法声明 `@RequiresPermission`。未标注的业务接口默认拒绝访问。应用层通过 `CurrentActor.require` 校验入口，在仓储查询中限制可读范围，写入前匹配目标归属并验证业务字段。请求结束释放线程上下文，异步任务不能直接复用该上下文。
 
-[示例验收](../scripts/permissions.mjs)提供真实账号、角色和浏览器测试。为新模块补充直接访问接口、跨范围读写、组合角色、敏感字段及停用后的用例。
+[接口验收](../scripts/resource-api.mjs)和[浏览器验收](../scripts/resource-browser.mjs)覆盖清单生成的模块。为新模块补充直接访问接口、跨范围读写、组合角色、敏感字段及停用后的用例。

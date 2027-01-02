@@ -1,5 +1,6 @@
 package com.company.system.apiimpl.web;
 
+import com.company.system.application.exception.ConflictException;
 import com.company.system.application.exception.ForbiddenException;
 import com.company.system.application.exception.UnauthorizedException;
 import com.company.system.application.exception.LoginThrottledException;
@@ -32,6 +33,11 @@ public final class ApiExceptionHandler {
     @ExceptionHandler(ForbiddenException.class)
     ResponseEntity<ApiEnvelope<Void>> forbidden(ForbiddenException error) {
         return error(HttpStatus.FORBIDDEN, error.getMessage());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ResponseEntity<ApiEnvelope<Void>> conflict(ConflictException error) {
+        return error(HttpStatus.CONFLICT, error.getMessage());
     }
 
     @ExceptionHandler(NotFoundException.class)

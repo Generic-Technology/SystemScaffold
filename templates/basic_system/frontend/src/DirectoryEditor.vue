@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ElButton, ElDialog, ElMessage } from 'element-plus'
-import { api, checkPassword, permissions, scopes, type Directory, type Permission, type Role } from './api'
-import { departmentTree, entityLabels, type Editor } from './directory'
+import { api, checkPassword, scopes, type Directory, type Role } from './api'
+import { departmentTree, entityLabels, grantGroups, type Editor } from './directory'
 
 const props = defineProps<Editor & { directory: Directory }>()
 const emit = defineEmits<{ saved: []; closed: [] }>()
@@ -18,7 +18,6 @@ const position = directory.positions.find(p => p.id === id)
 const used = position && directory.users.some(u => u.positionId === id)
 const departments = departmentTree(directory.departments, department?.id)
 const assignable = directory.roles.filter(r => !r.builtIn)
-const grants = (Object.keys(permissions) as Permission[]).filter(key => key !== 'access.manage')
 const form = reactive({
   name: kind === 'organization' ? directory.organization.name
     : user?.displayName ?? role?.name ?? department?.name ?? position?.name ?? '',
@@ -36,16 +35,18 @@ const form = reactive({
 const positions = computed(() => directory.positions.filter(p => p.departmentId === form.departmentId))
 watch(() => form.departmentId, () => { form.positionId = null })
 
-function toggleGrant(permission: Permission) {
+function toggleGrant(permission: string) {
+  const prefix = permission.split('.')[0] + '.'
+  const readPermission = prefix + 'read'
   const selected = new Set(form.permissions)
   if (selected.has(permission)) {
     selected.delete(permission)
-    if (permission === 'demo.read') {
-      for (const key of selected) if (key.startsWith('demo.')) selected.delete(key)
+    if (permission === readPermission) {
+      for (const key of selected) if (key.startsWith(prefix)) selected.delete(key)
     }
   } else {
     selected.add(permission)
-    if (permission.startsWith('demo.')) selected.add('demo.read')
+    selected.add(readPermission)
   }
   form.permissions = [...selected]
 }
@@ -173,14 +174,17 @@ async function submit() {
           </fieldset>
           <fieldset>
             <legend>功能与字段权限</legend>
-            <div class="checks">
-              <label v-for="permission in grants" :key="permission">
-                <input type="checkbox" :data-testid="'role-' + permission" :checked="form.permissions.includes(permission)"
-                  @change="toggleGrant(permission)" />
-                {{ permissions[permission] }}
-              </label>
+            <div class="grants">
+              <fieldset v-for="group in grantGroups" :key="group.id" class="checks">
+                <legend>{{ group.title }}</legend>
+                <label v-for="(label, permission) in group.permissions" :key="permission">
+                  <input type="checkbox" :data-testid="'role-' + permission" :checked="form.permissions.includes(permission)"
+                    @change="toggleGrant(permission)" />
+                  {{ label }}
+                </label>
+              </fieldset>
             </div>
-            <small class="muted">示例权限会自动勾选「查看示例」。要填写金额，还需相应的新增或编辑权限。</small>
+            <small class="muted">选择操作或字段时自动授予该模块的查看权限。修改字段还需新增或编辑权限。</small>
           </fieldset>
         </template>
       </fieldset>
@@ -193,3 +197,9 @@ async function submit() {
     </template>
   </ElDialog>
 </template>
+
+<style scoped>
+.grants { max-height: 34vh; overflow-y: auto; margin-top: 6px; }
+.grants .checks { max-height: none; padding-top: 8px; overflow: visible; }
+.grants legend { color: var(--muted); font-size: 13px; font-weight: 600; }
+</style>

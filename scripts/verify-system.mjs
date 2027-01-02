@@ -39,7 +39,7 @@ async function verify(directory) {
   if (basic) {
     await run(directory, process.execPath, 'scripts/verify.mjs');
   } else {
-    console.log('业务模板通过工程检查、后端测试及前端构建。Demo 端到端验收仅适用于 basic_system。');
+    console.log('业务模板通过工程检查、后端测试及前端构建。数据库和浏览器端到端验收仅适用于 basic_system。');
   }
 }
 

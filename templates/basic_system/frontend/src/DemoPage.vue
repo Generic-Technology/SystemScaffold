@@ -2,14 +2,15 @@
 import { computed, nextTick, ref } from 'vue'
 import { ElButton, ElIcon } from 'element-plus'
 import { Document, Plus } from '@element-plus/icons-vue'
-import { api, amount, localTime, type Demo, type Permission } from './api'
+import { localTime } from './api'
+import { demoApi as api, amount, type Demo } from './demo'
 import DemoDialog from './DemoDialog.vue'
 import LoadState from './LoadState.vue'
 import TablePanel from './TablePanel.vue'
 import { useLoad } from './useLoad'
 
-const props = defineProps<{ can: (permission: Permission) => boolean; selfPermissions: string[] }>()
-const canCreate = (permission: Permission) => props.can(permission) && props.selfPermissions.includes(permission)
+const props = defineProps<{ can: (permission: string) => boolean; selfPermissions: string[] }>()
+const canCreate = (permission: string) => props.can(permission) && props.selfPermissions.includes(permission)
 const { data: rows, error, reload } = useLoad(api.list)
 const table = ref<{ show: (row: Demo) => void }>()
 const dialog = ref<{ mode: 'create' | 'view' | 'edit' | 'delete'; row?: Demo }>()

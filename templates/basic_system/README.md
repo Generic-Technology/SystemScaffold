@@ -1,6 +1,6 @@
 # basic_system
 
-模板与脚手架版本均为 `0.3.0`。Java 21 六模块后端与 Vue 3 管理后台支持单企业独立部署。管理员可维护组织、部门、岗位、账号和角色，按操作和数据范围分配权限，查询审计记录。示例管理展示成本与利润的独立授权。详见[身份与权限模型](docs/identity.md)。
+模板与脚手架版本均为 `0.4.0`。Java 21 六模块后端与 Vue 3 管理后台支持单企业独立部署。管理员可维护组织、部门、岗位、账号和角色，按操作和数据范围分配权限，查询审计记录。业务模块由系统清单决定，关联和敏感字段在服务端校验。详见[身份与权限模型](docs/identity.md)。
 
 ## 构建与独立验收
 
@@ -14,13 +14,13 @@ npm --prefix frontend run build
 node scripts/verify.mjs
 ```
 
-已安装 Chromium 时可以跳过安装命令。请使用非 root 账号，确保 PostgreSQL 的 `initdb`、`pg_ctl`、`createdb` 和 `psql` 在 PATH 中。验收脚本在随机端口启动服务，为管理员生成随机密码，测试完成后清理临时数据库和进程。[权限验收](scripts/permissions.mjs)使用多个部门和账号，覆盖接口与桌面、移动端页面。
+已安装 Chromium 时可以跳过安装命令。请使用非 root 账号，确保 PostgreSQL 的 `initdb`、`pg_ctl`、`createdb` 和 `psql` 在 PATH 中。验收脚本在随机端口启动服务，为管理员生成随机密码，测试完成后清理临时数据库和进程。[验收入口](scripts/acceptance.mjs)按模块选择接口与浏览器测试。
 
 ## 使用自己的开发数据库
 
 准备一个独立的空 PostgreSQL 开发库，给应用账号建表权限。复制 [deploy/.env.example](deploy/.env.example) 到 `deploy/.env`，填写连接信息，使用可在 Bash 中加载的引号。请勿把本地凭据写入版本库。应用启动时 Flyway 在指定库执行 [迁移脚本](backend/sys-infra/src/main/resources/db/migration)，请先核对库名。
 
-首次启动时，在环境中为 `admin` 提供独立的 `APP_ADMIN_PASSWORD`，长度为 10 至 72 个 UTF-8 字节。未设置时应用会在迁移后拒绝完成初始化。首次启动成功后移除该变量，后续重启不重设密码。从旧版迁移前先备份并演练恢复，V1 示例记录将归属总部管理员。
+首次启动时，在环境中为 `admin` 提供独立的 `APP_ADMIN_PASSWORD`，长度为 10 至 72 个 UTF-8 字节。未设置时应用会在迁移后拒绝完成初始化。首次启动成功后移除该变量，后续重启不重设密码。从旧版迁移前先备份并演练恢复。
 
 ```bash
 (
@@ -50,11 +50,11 @@ node scripts/verify.mjs
 
 六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。`sys-server` 直接声明装配时使用的五个模块。`sys-infra` 依赖领域仓储契约与应用层的身份、口令和审计接口。
 
-替换 Demo 时同步调整各模块的 `demo` 包、启动类的 Bean 装配、`DemoWebTest`、权限码、前端示例页面、`scripts/acceptance.mjs` 和 `scripts/permissions.mjs`。已执行过的 Flyway 迁移保留原样，后续变更使用新版本脚本。
+业务定义驱动的代码位于各模块的 `resource/r_*` 相关包和 `frontend/src/generated/`。请保留锁文件及历史迁移，手写功能放在独立文件中。后续变更使用新版本迁移。
 
 ## 业务契约
 
-新增业务域时，在 `api` 和 `application.service` 下按业务域建包。可参考 [DemoApi](backend/sys-api/src/main/java/com/company/system/api/demo/DemoApi.java) 和 [DemoApplicationService](backend/sys-application/src/main/java/com/company/system/application/service/demo/DemoApplicationService.java)。
+新增业务域时，在 `api` 和 `application.service` 下按业务域建包。业务验收覆盖各资源的权限、关联和表单。新增规则需同步补充接口和页面测试。
 
 | 业务接口 | 继承的标记接口 | 公开实例方法 | 实现位置 |
 | --- | --- | --- | --- |

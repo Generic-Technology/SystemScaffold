@@ -163,7 +163,7 @@ tbody tr:hover { background: #f8fcfb; }
 .empty p { min-width: 0; overflow-wrap: anywhere; }
 
 .el-dialog { --el-dialog-padding-primary: 24px; --el-dialog-border-radius: 12px; }
-.el-dialog__title { font-weight: 600; }
+.el-dialog__title { font-weight: 600; overflow-wrap: anywhere; }
 .el-dialog__body { overflow-wrap: anywhere; line-height: 1.65; }
 .el-dialog__footer { padding-top: 24px; }
 label, legend { color: var(--ink); display: block; min-width: 0; }
@@ -190,7 +190,6 @@ input:disabled, select:disabled { background: #f3f6f7; color: var(--muted); }
 input[type="checkbox"] { flex: none; width: 16px; height: 16px; accent-color: var(--el-color-primary); margin: 0; }
 input[type="checkbox"]:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
 textarea { display: block; min-height: 84px; resize: vertical; }
-#demo-form input + label { margin-top: 16px; }
 .limit { margin: 4px 0 8px; text-align: right; }
 .optional { margin-left: 4px; }
 [role="alert"] { margin-top: 12px; overflow-wrap: anywhere; }

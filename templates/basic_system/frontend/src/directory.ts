@@ -1,4 +1,13 @@
 import type { Department } from './api'
+import { modules } from './generated/modules'
+
+export const grantGroups = [
+  ...modules.map(page => ({ id: page.id, title: page.title, permissions: page.permissions })),
+  { id: 'audit', title: '系统管理', permissions: { 'audit.read': '查看审计记录' } },
+]
+
+export const permissions: Record<string, string> = { 'access.manage': '管理组织与权限' }
+for (const group of grantGroups) Object.assign(permissions, group.permissions)
 
 export const entityLabels = {
   organization: '企业',

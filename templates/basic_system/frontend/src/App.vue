@@ -5,16 +5,18 @@ import {
   ArrowRight, Close, DocumentChecked, Files, Fold, OfficeBuilding,
   Refresh, SwitchButton, Unlock, User, UserFilled,
 } from '@element-plus/icons-vue'
-import { api, ApiError, type Permission, type Session } from './api'
+import { api, ApiError, type Session } from './api'
 import AuditPage from './AuditPage.vue'
-import DemoPage from './DemoPage.vue'
+import { modules } from './generated/modules'
 import DirectoryPage from './DirectoryPage.vue'
 import LoginPage from './LoginPage.vue'
 import ProfilePage from './ProfilePage.vue'
 import product from './product.json'
 
 const entries = [
-  { id: 'demo', title: '示例管理', icon: Files, permission: 'demo.read', group: '业务应用' },
+  ...modules.map(page => ({
+    ...page, icon: Files, permission: page.id + '.read', group: '业务应用' as const,
+  })),
   { id: 'organization', title: '组织架构', icon: OfficeBuilding, permission: 'access.manage', group: '系统管理' },
   { id: 'users', title: '用户管理', icon: UserFilled, permission: 'access.manage', group: '系统管理' },
   { id: 'roles', title: '角色权限', icon: Unlock, permission: 'access.manage', group: '系统管理' },
@@ -31,7 +33,7 @@ const health = ref<'检查中' | '服务正常' | '服务异常'>('检查中')
 const pending = ref(false)
 const menuOpen = ref(false)
 const hash = ref(location.hash.slice(1))
-const can = (permission: Permission) => session.value?.permissions.includes(permission) ?? false
+const can = (permission: string) => session.value?.permissions.includes(permission) ?? false
 const menu = computed(() => entries.filter(item => !item.permission || can(item.permission)))
 const page = computed(() => menu.value.find(item => item.id === hash.value) || menu.value[0])
 
@@ -153,7 +155,7 @@ onUnmounted(() => {
           <a :href="'#' + entry.id" :data-testid="'nav-' + entry.id"
             :aria-current="page.id === entry.id ? 'page' : undefined" @click="menuOpen = false">
             <ElIcon><component :is="entry.icon" /></ElIcon>
-            {{ entry.title }}
+            <span class="truncate" :title="entry.title">{{ entry.title }}</span>
           </a>
         </template>
       </nav>
@@ -164,7 +166,8 @@ onUnmounted(() => {
       </a>
     </aside>
     <main class="content" :key="refreshKey">
-      <DemoPage v-if="page.id === 'demo'" :can="can" :self-permissions="session.selfPermissions" />
+      <component v-if="page.group === '业务应用'" :is="page.component" :key="page.id"
+        v-bind="page.props" :can="can" :self-permissions="session.selfPermissions" />
       <ProfilePage v-else-if="page.id === 'profile'" :user="session" @changed="endSession('密码已修改，请重新登录。')" />
       <AuditPage v-else-if="page.id === 'audit'" />
       <DirectoryPage v-else :section="page.id" :title="page.title" @renamed="session.organizationName = $event" />

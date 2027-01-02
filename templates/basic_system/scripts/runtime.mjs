@@ -31,7 +31,7 @@ function command(cwd, executable, args, extra = {}) {
   }
 }
 
-export async function withRuntime(verify) {
+export async function withRuntime(verify, timeoutMs = 180_000) {
   const work = mkdtempSync(join(tmpdir(), 'system-verify-'));
   const children = new Set();
   const controller = new AbortController();
@@ -39,7 +39,7 @@ export async function withRuntime(verify) {
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   const interrupt = name => controller.abort(new Error(`验收中断 ${name}`));
   for (const name of signals) process.on(name, interrupt);
-  const timer = setTimeout(() => interrupt('超时'), 180_000);
+  const timer = setTimeout(() => interrupt('超时'), timeoutMs);
 
   async function database() {
     const port = String(await freePort());
@@ -108,7 +108,7 @@ export async function withRuntime(verify) {
     await Promise.race([verify({ database, launch }), interrupted]);
   } catch (error) {
     const log = join(work, 'postgres.log');
-    if (existsSync(log)) console.error(readFileSync(log, 'utf8').slice(-1500));
+    if (!signal.aborted && existsSync(log)) console.error(readFileSync(log, 'utf8').slice(-1500));
     throw error;
   } finally {
     clearTimeout(timer);

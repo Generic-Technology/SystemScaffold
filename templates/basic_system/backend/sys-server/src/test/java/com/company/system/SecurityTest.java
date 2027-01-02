@@ -86,7 +86,7 @@ class SecurityTest {
 
     static class Example {
         public void missing() {}
-        @RequiresPermission("demo.read")
+        @RequiresPermission("sample.read")
         public void read() {}
     }
 
@@ -106,8 +106,8 @@ class SecurityTest {
         UUID grantor = UUID.randomUUID();
         assertThrows(NullPointerException.class, () -> new Principal(Principal.Type.AGENT, id, "bot", null));
         var agent = new Actor(new Principal(Principal.Type.AGENT, id, "bot", grantor), department,
-                List.of(new Grant("SELF", Set.of(), Set.of("demo.read"))));
-        assertFalse(agent.allows("demo.read", grantor, department));
+                List.of(new Grant("SELF", Set.of(), Set.of("sample.read"))));
+        assertFalse(agent.allows("sample.read", grantor, department));
         var request = requestFor(agent);
         var response = new MockHttpServletResponse();
         var endpoint = new HandlerMethod(new Example(), "read");

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { validateResources } from './resources/model.mjs';
 import { readTemplate, checkProject } from './template.mjs';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,7 +82,7 @@ function validateCatalog(catalog) {
   return capabilities;
 }
 
-// 仅实现仓库本地清单 schema 使用的对象、字符串和字符串数组约束。
+// 仅实现仓库本地清单 schema 使用的约束。
 // 清单的 $schema 是编辑器提示，不能覆盖校验规则或触发网络请求。
 function validateShape(value, schema, field) {
   if (schema.type === 'object') {
@@ -97,12 +98,20 @@ function validateShape(value, schema, field) {
       validateShape(child, schema.properties[key], `${field}.${key}`);
     }
   } else if (schema.type === 'array') {
-    assert(Array.isArray(value) && value.length >= schema.minItems, `${field} 必须是非空数组`);
+    assert(Array.isArray(value) && value.length >= (schema.minItems ?? 0), `${field} 必须是非空数组`);
+    if (schema.maxItems) assert(value.length <= schema.maxItems, `${field} 最多 ${schema.maxItems} 项`);
     value.forEach((item, i) => validateShape(item, schema.items, `${field}[${i}]`));
     if (schema.uniqueItems) assertUnique(value, field);
+  } else if (schema.type === 'boolean') {
+    assert(typeof value === 'boolean', `${field} 必须是布尔值`);
+  } else if (schema.type === 'integer') {
+    assert(Number.isInteger(value) && value >= schema.minimum && value <= schema.maximum,
+      `${field} 必须是 ${schema.minimum} 到 ${schema.maximum} 的整数`);
   } else {
     assert(schema.type === 'string', `不支持的清单字段类型 ${field} ${schema.type}`);
     assert(typeof value === 'string' && value.length >= (schema.minLength ?? 0), `${field} 必须为有效字符串`);
+    if (schema.maxLength) assert(value.length <= schema.maxLength, `${field} 过长`);
+    if (schema.enum) assert(schema.enum.includes(value), `${field} 取值不支持 ${value}`);
     if (schema.pattern) assert(new RegExp(schema.pattern).test(value), `${field} 格式无效 ${value}`);
   }
 }
@@ -193,6 +202,7 @@ function validateManifest(manifest, catalog) {
   validateSelection(manifest.capabilities, capabilities, 'manifest.capabilities', template.capabilities);
   const missing = template.required_capabilities.filter(id => !manifest.capabilities.includes(id));
   assert(!missing.length, `manifest.capabilities 缺少 ${id} 的必需能力 ${missing.join(', ')}`);
+  validateResources(manifest);
   return { manifest, coordinates: template.coordinates };
 }
 

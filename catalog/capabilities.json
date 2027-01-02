@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.3.0",
-  "scaffoldVersion": "0.3.0",
+  "catalogVersion": "0.4.0",
+  "scaffoldVersion": "0.4.0",
   "capabilities": [
     {
       "id": "configuration",
@@ -158,11 +158,11 @@
     {
       "id": "crud-resource",
       "name": "CRUD Resource",
-      "version": "0.1.0",
-      "status": "planned",
+      "version": "0.4.0",
+      "status": "available",
       "scope": "business-capability",
-      "description": "基于领域契约生成基础资源管理能力。",
-      "dependencies": ["testing"]
+      "description": "按业务清单生成接口、存储、管理页面、权限和增量迁移。",
+      "dependencies": ["admin-console", "field-permissions"]
     },
     {
       "id": "wms-inventory-core",

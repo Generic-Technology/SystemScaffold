@@ -13,22 +13,6 @@ export interface Session {
   expiresAt: string
 }
 
-export interface DemoInput {
-  name: string
-  description: string
-  cost?: number | null
-  profit?: number | null
-}
-
-export interface Demo extends DemoInput {
-  id: string
-  updatedAt: string
-  editable: boolean
-  deletable: boolean
-  costVisible: boolean
-  profitVisible: boolean
-}
-
 export interface Organization { id: string; name: string }
 export interface Department extends Organization { parentId: string | null }
 export interface Position extends Organization { departmentId: string }
@@ -50,22 +34,10 @@ export const scopes = {
   ALL: '全部数据',
 }
 
-export const permissions = {
-  'demo.read': '查看示例',
-  'demo.create': '新增示例',
-  'demo.update': '编辑示例',
-  'demo.delete': '删除示例',
-  'demo.cost': '成本字段',
-  'demo.profit': '利润字段',
-  'audit.read': '查看审计记录',
-  'access.manage': '管理组织与权限',
-}
-
-export type Permission = keyof typeof permissions
 export interface Role extends Organization {
   scope: keyof typeof scopes
   departmentIds: string[]
-  permissions: Permission[]
+  permissions: string[]
   builtIn: boolean
 }
 
@@ -103,11 +75,11 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-async function request<T>(path: string, method = 'GET', data?: object): Promise<T> {
+export async function request<T>(path: string, method = 'GET', data?: object): Promise<T> {
   const signal = AbortSignal.timeout(15000)
   let response: Response
   try {
-    response = await fetch('/api' + path, {
+    response = await fetch(import.meta.env.BASE_URL + 'api' + path, {
       method,
       signal,
       credentials: 'same-origin',
@@ -135,7 +107,6 @@ async function request<T>(path: string, method = 'GET', data?: object): Promise<
   return body.data
 }
 
-const itemPath = (id: string) => '/demos/' + encodeURIComponent(id)
 function save(collection: string, id: string | undefined, data: object) {
   const path = '/admin/' + collection
   return id ? request<{ id: string }>(path + '/' + encodeURIComponent(id), 'PUT', data)
@@ -156,11 +127,6 @@ export const api = {
   user: (id: string | undefined, data: Omit<User, 'id' | 'builtIn'> & { password?: string }) => save('users', id, data),
   role: (id: string | undefined, data: Omit<Role, 'id' | 'builtIn'>) => save('roles', id, data),
   audit: () => request<Audit[]>('/audit'),
-  list: () => request<Demo[]>('/demos'),
-  get: (id: string) => request<Demo>(itemPath(id)),
-  create: (data: DemoInput) => request<Demo>('/demos', 'POST', data),
-  update: (id: string, data: DemoInput) => request<Demo>(itemPath(id), 'PUT', data),
-  remove: (id: string) => request<null>(itemPath(id), 'DELETE'),
 }
 
 const dateTime = new Intl.DateTimeFormat('zh-CN', {
@@ -175,9 +141,4 @@ export function localTime(iso: string) {
 export function checkPassword(value: string) {
   const bytes = new TextEncoder().encode(value).length
   if (bytes < 10 || bytes > 72) throw new Error('密码需为 10 到 72 个 UTF-8 字节。')
-}
-
-const decimal = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export function amount(value?: number | null) {
-  return value == null ? '—' : decimal.format(value)
 }

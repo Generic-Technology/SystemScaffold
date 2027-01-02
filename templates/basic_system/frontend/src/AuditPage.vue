@@ -5,6 +5,7 @@ import { api, localTime, type Audit } from './api'
 import LoadState from './LoadState.vue'
 import TablePanel from './TablePanel.vue'
 import { useLoad } from './useLoad'
+import { modules } from './generated/modules'
 
 const { data, error, reload } = useLoad(api.audit)
 const entry = ref<Audit>()
@@ -17,11 +18,6 @@ const actions: Record<string, string> = {
   'POST /api/auth/password': '修改密码',
   'GET /api/auth/me': '查询个人信息',
   'GET /api/audit': '查看审计记录',
-  'GET /api/demos': '查询示例列表',
-  'GET /api/demos/{id}': '查看示例详情',
-  'POST /api/demos': '新增示例',
-  'PUT /api/demos/{id}': '编辑示例',
-  'DELETE /api/demos/{id}': '删除示例',
   'GET /api/admin/directory': '查看组织目录',
   'PUT /api/admin/organization': '编辑企业',
   'POST /api/admin/departments': '新增部门',
@@ -33,6 +29,8 @@ const actions: Record<string, string> = {
   'POST /api/admin/roles': '新增角色',
   'PUT /api/admin/roles/{id}': '编辑角色',
 }
+
+for (const page of modules) Object.assign(actions, page.actions)
 
 function show(row: Audit) {
   entry.value = row

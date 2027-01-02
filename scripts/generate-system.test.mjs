@@ -7,7 +7,7 @@ import test from 'node:test';
 import { root, loadDefinition } from './validate-manifest.mjs';
 import { generateSystem } from './generate-system.mjs';
 
-const example = path.join(root, 'examples/factory-ai-system.json');
+const example = path.join(root, 'examples/factory-base.json');
 const read = file => fs.readFileSync(file, 'utf8');
 const json = file => JSON.parse(read(file));
 
@@ -51,9 +51,9 @@ test('从外部工作目录使用清单，替换工程、测试、服务与产�
   const config = readOutput(server + '/main/resources/application.properties');
   assert.match(config, /spring\.application\.name=plant-suite/);
   assert.match(config, /logging\.structured\.format/);
-  assert.ok(readOutput('backend/sys-infra/src/main/resources/db/migration/V1__create_demo.sql').includes('CREATE TABLE demo'));
+  assert.ok(!fs.existsSync(path.join(target, 'backend/sys-infra/src/main/resources/db/migration/V1__create_demo.sql')));
   assert.match(readOutput('backend/sys-infra/src/main/resources/db/migration/V2__identity_and_audit.sql'), /CREATE TABLE sys_audit/);
-  assert.match(readOutput('backend/sys-infra/src/main/resources/db/migration/V3__demo_ownership.sql'), /ADD COLUMN owner_id/);
+  assert.match(readOutput('backend/sys-infra/src/main/resources/db/migration/V4__business_resources.sql'), /CREATE TABLE biz_product/);
   assert.match(readOutput(server + '/main/java/org/example/plant/server/SecurityConfiguration.java'),
     /org\.example\.plant\.application\.security\.SessionService/);
   assert.match(readOutput('deploy/.env.example'), /^APP_ADMIN_PASSWORD=$/m);
@@ -73,7 +73,7 @@ test('从外部工作目录使用清单，替换工程、测试、服务与产�
 
 for (const [field, change, expected] of [
   ['脚手架版本', m => delete m.scaffold_version, /scaffold_version/],
-  ['必需能力', m => m.capabilities = m.capabilities.filter(id => id !== 'demo-crud'), /demo-crud/],
+  ['必需能力', m => m.capabilities = m.capabilities.filter(id => id !== 'crud-resource'), /crud-resource/],
 ]) {
   test(`缺少${field}时停止生成，保留原始清单`, t => {
     const { file, target, manifest } = workspace(t, change);
@@ -90,7 +90,7 @@ test('可选能力按清单生成，未选结构化日志时保留普通日志',
   generateSystem(file, target);
   assert.deepEqual(json(file), manifest);
   const { manifest: saved } = loadDefinition(path.join(target, 'system.manifest.json'));
-  assert.equal(saved.scaffold_version, '0.3.0');
+  assert.equal(saved.scaffold_version, '0.4.0');
   assert.deepEqual(saved.capabilities, manifest.capabilities);
   assert.doesNotMatch(read(path.join(target, 'backend/sys-server/src/main/resources/application.properties')),
     /logging\.structured\.format/);
@@ -99,6 +99,7 @@ test('可选能力按清单生成，未选结构化日志时保留普通日志',
 for (const id of ['crm', 'wms']) {
   test(`${id} 保留业务模板并同步应用名与后端包名`, t => {
     const { file, target } = workspace(t, m => {
+      delete m.resources;
       Object.assign(m, json(path.join(root, 'templates', id, 'system.manifest.example.json')));
       m.name = '新系统';
       m.package.group = 'com.example';

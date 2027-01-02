@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElButton, ElDialog, ElMessage } from 'element-plus'
-import { api, amount, localTime, type Demo, type DemoInput, type Permission } from './api'
+import { localTime } from './api'
+import { demoApi as api, amount, type Demo, type DemoInput } from './demo'
 
 const titles = { create: '新增示例', edit: '编辑示例', view: '示例详情', delete: '删除示例' }
-const props = defineProps<{ mode: keyof typeof titles; row?: Demo; can: (permission: Permission) => boolean }>()
+const props = defineProps<{ mode: keyof typeof titles; row?: Demo; can: (permission: string) => boolean }>()
 const emit = defineEmits<{
   saved: [row: Demo]
   removed: [id: string]
@@ -126,3 +127,7 @@ async function submit() {
     </template>
   </ElDialog>
 </template>
+
+<style scoped>
+#demo-form input + label { margin-top: 16px; }
+</style>
