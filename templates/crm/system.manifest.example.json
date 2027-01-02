@@ -3,7 +3,7 @@
   "id": "crm-system",
   "name": "Customer Relationship Management System",
   "version": "0.1.0",
-  "scaffold_version": "0.2.0",
+  "scaffold_version": "0.3.0",
   "template": {
     "id": "crm",
     "version": "0.2.0"

@@ -2,7 +2,7 @@ id: crm
 name: CRM System
 description: 基于 basic_system 扩展的客户关系管理系统业务脚手架
 version: 0.2.0
-scaffold_version: 0.2.0
+scaffold_version: 0.3.0
 kind: business_template
 base_template: basic_system
 

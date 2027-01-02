@@ -1,5 +1,8 @@
 package com.company.system.apiimpl.web;
 
+import com.company.system.application.exception.ForbiddenException;
+import com.company.system.application.exception.UnauthorizedException;
+import com.company.system.application.exception.LoginThrottledException;
 import com.company.system.application.exception.InvalidInputException;
 import com.company.system.application.exception.NotFoundException;
 import org.slf4j.Logger;
@@ -15,6 +18,21 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public final class ApiExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(LoginThrottledException.class)
+    ResponseEntity<ApiEnvelope<Void>> throttled(LoginThrottledException error) {
+        return error(HttpStatus.TOO_MANY_REQUESTS, error.getMessage());
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    ResponseEntity<ApiEnvelope<Void>> unauthorized(UnauthorizedException error) {
+        return error(HttpStatus.UNAUTHORIZED, error.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ResponseEntity<ApiEnvelope<Void>> forbidden(ForbiddenException error) {
+        return error(HttpStatus.FORBIDDEN, error.getMessage());
+    }
 
     @ExceptionHandler(NotFoundException.class)
     ResponseEntity<ApiEnvelope<Void>> notFound(NotFoundException error) {

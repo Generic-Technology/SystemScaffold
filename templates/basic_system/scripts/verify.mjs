@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,16 +12,17 @@ const frontend = join(root, 'frontend');
 async function verify({ database, launch }) {
   const jars = readdirSync(target).filter(file => file.endsWith('.jar'));
   if (jars.length !== 1) throw new Error('请先执行后端 clean verify，确保 sys-server 中只有一个可执行 JAR');
-  const db = await database();
+  const { db, sql } = await database();
   console.log('已初始化独立的临时 PostgreSQL 实例。');
   const apiPort = await freePort();
   const apiUrl = `http://${host}:${apiPort}`;
+  const password = randomBytes(24).toString('hex');
   let backend;
   async function restartBackend() {
     console.log(backend ? '正在重启后端，保留本次验收数据。' : '正在启动后端并检查数据库连接。');
     await backend?.stop();
     backend = launch('Spring Boot', 'java', ['-jar', join(target, jars[0])], {
-      ...db, SERVER_ADDRESS: host, SERVER_PORT: String(apiPort),
+      ...db, APP_ADMIN_PASSWORD: backend ? '' : password, SERVER_ADDRESS: host, SERVER_PORT: String(apiPort),
     });
     await backend.ready(apiUrl + '/api/health', async response => {
       const body = await response.json();
@@ -36,7 +38,7 @@ async function verify({ database, launch }) {
   ], { API_PROXY_TARGET: apiUrl }, frontend);
   await web.ready(webUrl);
   console.log('前后端已就绪，开始接口和浏览器验收。');
-  await runAcceptance({ apiUrl, webUrl, restartBackend });
+  await runAcceptance({ apiUrl, webUrl, restartBackend, password, sql });
 }
 
 try {

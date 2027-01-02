@@ -12,7 +12,7 @@
 | 能力目录 `catalogVersion` | 目录自身版本 | 独立使用 `x.y.z`，不参与脚手架版本比较 |
 | 能力条目 `version` | 单项能力版本 | 使用 `x.y.z`，由目录管理 |
 
-本轮脚手架、能力目录和三个模板均为 `0.2.0`。模板源码中的前端包版本与模板版本一致，Maven 版本允许带 `-SNAPSHOT`。生成独立工程后，前后端构建版本取自系统清单顶层的 `version`。例如，使用模板 `0.2.0` 创建的系统可以从 `0.1.0` 开始发布。
+脚手架、能力目录和 `basic_system` 为 `0.3.0`。CRM 与 WMS 的模板版本仍为 `0.2.0`，只同步了脚手架版本，未引入管理后台。模板源码中的前端包版本与模板版本一致，Maven 版本允许带 `-SNAPSHOT`。生成独立工程后，前后端构建版本取自系统清单顶层的 `version`。例如，使用模板 `0.3.0` 创建的系统可以从 `0.1.0` 开始发布。
 
 每个模板目录提供一个明确版本。校验、生成和验收共用同一套规则，缺少版本、版本不匹配或必需能力不完整时均报错。已有项目升级时应核对目标版本的清单与工程差异，完成代码迁移后再更新版本声明。
 
@@ -38,5 +38,5 @@
 ## 生成时的约定
 
 - `package.group` 同时作为 Maven groupId 与 Java 根包，每段都要能用作 Java 包名，不能以数字开头、使用 Java 保留字或占用 `java` 根包。`package.name` 是父工程 artifactId，不能与模块重名。
-- 当前 `basic_system` 交付可运行的 Demo，示例清单显式列出 `demo-crud` 及其依赖，包括 Spring Boot、PostgreSQL、MyBatis、Flyway 和 Vue。可选的 `structured-logging` 决定控制台是否输出 JSON 格式的日志。
+- `basic_system` 的 `demo-crud` 依赖 `admin-console` 和 `field-permissions`。清单须同时声明 `identity`、`organization`、`access-control`、`data-scope`、`audit` 和运行环境依赖。这些能力一起交付。可选的 `structured-logging` 决定控制台是否输出 JSON 格式的日志。
 - 生成后 `system.manifest.json` 的 `$schema` 指向本工程 `docs/` 中的副本，独立仓库无需引用脚手架的相对路径。

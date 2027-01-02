@@ -3,10 +3,10 @@
   "id": "demo-system",
   "name": "Demo System",
   "version": "0.1.0",
-  "scaffold_version": "0.2.0",
+  "scaffold_version": "0.3.0",
   "template": {
     "id": "basic_system",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "package": {
     "group": "com.company",
@@ -31,6 +31,13 @@
     "spring-boot",
     "postgres-mybatis-flyway",
     "vue-frontend",
+    "identity",
+    "organization",
+    "access-control",
+    "data-scope",
+    "field-permissions",
+    "audit",
+    "admin-console",
     "demo-crud"
   ]
 }

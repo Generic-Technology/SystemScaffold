@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.2.0",
-  "scaffoldVersion": "0.2.0",
+  "catalogVersion": "0.3.0",
+  "scaffoldVersion": "0.3.0",
   "capabilities": [
     {
       "id": "configuration",
@@ -84,31 +84,76 @@
       "dependencies": ["frontend-entrypoint"]
     },
     {
-      "id": "demo-crud",
-      "name": "Demo CRUD",
-      "version": "0.2.0",
-      "status": "available",
-      "scope": "business-capability",
-      "description": "可替换的示例管理页面及增删改查接口。",
-      "dependencies": ["postgres-mybatis-flyway", "vue-frontend", "health-check"]
-    },
-    {
       "id": "identity",
       "name": "Identity",
-      "version": "0.1.0",
-      "status": "planned",
+      "version": "0.3.0",
+      "status": "available",
       "scope": "business-capability",
-      "description": "用户、组织、角色和认证授权能力。",
-      "dependencies": []
+      "description": "统一主体、账号登录、密码管理与服务端会话。",
+      "dependencies": ["postgres-mybatis-flyway"]
+    },
+    {
+      "id": "organization",
+      "name": "Organization",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "单企业部门树、岗位与人员目录。",
+      "dependencies": ["identity"]
+    },
+    {
+      "id": "access-control",
+      "name": "Access Control",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "用户多角色授权，按功能控制菜单、按钮与接口。",
+      "dependencies": ["organization"]
+    },
+    {
+      "id": "data-scope",
+      "name": "Data Scope",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "按操作合并本人、本部门、指定部门和全部数据范围。",
+      "dependencies": ["access-control"]
+    },
+    {
+      "id": "field-permissions",
+      "name": "Field Permissions",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "按数据范围校验敏感字段的读写。",
+      "dependencies": ["data-scope"]
     },
     {
       "id": "audit",
       "name": "Audit",
-      "version": "0.1.0",
-      "status": "planned",
+      "version": "0.3.0",
+      "status": "available",
       "scope": "business-capability",
-      "description": "操作审计和变更追踪能力。",
-      "dependencies": []
+      "description": "登录、操作结果、变更摘要与请求追踪。",
+      "dependencies": ["access-control"]
+    },
+    {
+      "id": "admin-console",
+      "name": "Admin Console",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "统一管理后台、个人中心、组织权限管理与审计查询。",
+      "dependencies": ["vue-frontend", "audit", "health-check"]
+    },
+    {
+      "id": "demo-crud",
+      "name": "Demo CRUD",
+      "version": "0.3.0",
+      "status": "available",
+      "scope": "business-capability",
+      "description": "可替换的示例业务，展示操作、行、字段权限。",
+      "dependencies": ["admin-console", "field-permissions"]
     },
     {
       "id": "crud-resource",

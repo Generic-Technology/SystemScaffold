@@ -1,8 +1,8 @@
 id: basic_system
 name: Basic System
 description: 面向公司从 0 到 1 构建系统的基础模板
-version: 0.2.0
-scaffold_version: 0.2.0
+version: 0.3.0
+scaffold_version: 0.3.0
 kind: system_template
 
 # 与后端聚合 POM 及独立的前端工程一致，清单必须列出全部模块。
@@ -26,6 +26,13 @@ capabilities:
   - spring-boot
   - postgres-mybatis-flyway
   - vue-frontend
+  - identity
+  - organization
+  - access-control
+  - data-scope
+  - field-permissions
+  - audit
+  - admin-console
   - demo-crud
 
 # 这些能力及其依赖必须在系统清单中显式声明。

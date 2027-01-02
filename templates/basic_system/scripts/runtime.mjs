@@ -53,11 +53,15 @@ export async function withRuntime(verify) {
     command(work, 'pg_ctl', ['-D', 'data', '-l', 'postgres.log', '-w', '-t', '20',
       '-o', `-h ${host} -p ${port} -c unix_socket_directories=`, 'start']);
     command(work, 'createdb', ['-h', host, '-p', port, '-U', user, '-w', user], { PGPASSWORD: password });
-    return {
+    // 只对本次创建的临时库执行故障注入，客户端配置文件不参与。
+    const sql = statement => command(work, 'psql', [
+      '-X', '-h', host, '-p', port, '-U', user, '-d', user, '-w', '-v', 'ON_ERROR_STOP=1', '-c', statement,
+    ], { PGPASSWORD: password });
+    return { sql, db: {
       SPRING_DATASOURCE_URL: `jdbc:postgresql://${host}:${port}/${user}`,
       SPRING_DATASOURCE_USERNAME: user,
       SPRING_DATASOURCE_PASSWORD: password,
-    };
+    } };
   }
 
   function launch(name, executable, args, extra, cwd = work) {

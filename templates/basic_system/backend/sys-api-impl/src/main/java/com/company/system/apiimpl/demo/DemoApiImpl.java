@@ -12,7 +12,7 @@ public final class DemoApiImpl implements DemoApi {
 
     @Override
     public DemoResponse create(CreateDemoRequest request) {
-        return response(service.create(new CreateDemoCommand(request.name(), request.description())));
+        return response(service.create(new CreateDemoCommand(change(request.fields()))));
     }
 
     @Override
@@ -28,7 +28,7 @@ public final class DemoApiImpl implements DemoApi {
 
     @Override
     public DemoResponse update(UpdateDemoRequest request) {
-        return response(service.update(new UpdateDemoCommand(request.demoId(), request.name(), request.description())));
+        return response(service.update(new UpdateDemoCommand(request.demoId(), change(request.fields()))));
     }
 
     @Override
@@ -36,7 +36,14 @@ public final class DemoApiImpl implements DemoApi {
         return new DeleteDemoResponse(service.delete(new DeleteDemoCommand(request.demoId())).id());
     }
 
+    private static DemoChange change(DemoFields fields) {
+        return new DemoChange(fields.name(), fields.description(), fields.cost(), fields.profit(),
+                fields.costSupplied(), fields.profitSupplied());
+    }
+
     private static DemoResponse response(DemoResult result) {
-        return new DemoResponse(result.id(), result.name(), result.description(), result.updatedAt());
+        return new DemoResponse(result.id(), result.ownerId(), result.departmentId(), result.name(), result.description(),
+                result.cost(), result.profit(), result.updatedAt(), result.editable(), result.deletable(),
+                result.costVisible(), result.profitVisible());
     }
 }

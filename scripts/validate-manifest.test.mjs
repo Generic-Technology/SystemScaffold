@@ -58,6 +58,8 @@ test('项目版本、坐标和模块顺序独立于模板，校验不改写输�
 });
 
 for (const [name, change, problem] of [
+  ...['identity', 'organization', 'access-control', 'data-scope', 'field-permissions', 'audit', 'admin-console']
+    .map(cap => ['缺少 ' + cap, m => m.capabilities = m.capabilities.filter(id => id !== cap), new RegExp(cap)]),
   ['缺少脚手架版本', m => delete m.scaffold_version, /缺少 manifest.scaffold_version/],
   ['旧版模板', m => m.template.version = '0.1.0', /template.version/],
   ['缺少必需能力', m => m.capabilities = m.capabilities.filter(id => id !== 'demo-crud'), /必需能力 demo-crud/],
@@ -79,7 +81,7 @@ for (const [name, change, problem] of [
   ['模块重复', m => m.modules.push('frontend'), /modules|frontend/],
   ['未登记的能力', m => m.capabilities.push('unknown-feature'), /unknown-feature/],
   ['跨模板选用能力', m => m.capabilities.push('wms-inventory-core'), /wms-inventory-core/],
-  ['未上线的能力', m => m.capabilities.push('identity'), /identity/],
+  ['未上线的能力', m => m.capabilities.push('crud-resource'), /crud-resource/],
   ['能力重复', m => m.capabilities.push('testing'), /capabilities|testing/],
   ['未显式选择依赖', m => m.capabilities = m.capabilities.filter(id => id !== 'testing'), /testing/],
 ]) {
@@ -98,7 +100,7 @@ for (const [name, change, problem] of [
   ['依赖未登记', (_, entry) => entry.dependencies = ['missing'], /missing/],
   ['能力 ID 重复', (c, entry) => c.capabilities.push(entry), /testing/],
   ['依赖重复', (_, entry) => entry.dependencies = ['configuration', 'configuration'], /configuration/],
-  ['依赖未上线', (_, entry) => entry.dependencies = ['identity'], /identity|planned/],
+  ['依赖未上线', (_, entry) => entry.dependencies = ['crud-resource'], /crud-resource|planned/],
   ['依赖成环', (_, entry) => entry.dependencies = ['java-maven-backend'], /循环|环路|cycle/],
 ]) {
   test(`指定能力目录时拒绝${name}`, t => {
@@ -142,13 +144,13 @@ test('缺少工程文件时不能回退到平铺位置', t => {
 
 for (const [file, before, after, problem] of [
   ['template.yaml', 'id: basic_system', 'id: wrong_system', /wrong_system|template\.yaml/],
-  ['template.yaml', 'scaffold_version: 0.2.0', 'scaffold_version: 9.9.9', /scaffold|脚手架/],
+  ['template.yaml', 'scaffold_version: 0.3.0', 'scaffold_version: 9.9.9', /scaffold|脚手架/],
   ['template.yaml', 'kind: system_template', 'kind: system_template\nkind: business_template', /kind/],
   ['template.yaml', 'required_capabilities:\n  - demo-crud', 'required_capabilities:\n  - missing', /required_capabilities/],
   ['template.yaml', '  - sys-domain', '  - sys-missing', /sys-domain|sys-missing/],
   ['template.yaml', '  - health-check', '  - missing-capability', /missing-capability/],
   ['template.yaml', '  - testing', '  - health-check', /health-check/],
-  ['frontend/package.json', '"version": "0.2.0"', '"version": "0.1.0"', /frontend.*版本/],
+  ['frontend/package.json', '"version": "0.3.0"', '"version": "0.1.0"', /frontend.*版本/],
   ['frontend/package.json', '"build":', '"start":', /scripts.build|package\.json/],
   ['frontend/package.json', '"scripts":', '"scripts": BROKEN', /package\.json/],
   ['backend/sys-api/pom.xml', '<artifactId>basic-system</artifactId>', '<artifactId>wrong-parent</artifactId>', /parent\.artifactId/],
@@ -182,7 +184,7 @@ test('后端父子 POM 的版本一致时仍核对模板版本', t => {
   const backend = path.join(tmp, 'templates/basic_system/backend');
   for (const dir of ['', ...modules.filter(id => id !== 'frontend')]) {
     const pom = path.join(backend, dir, 'pom.xml');
-    fs.writeFileSync(pom, fs.readFileSync(pom, 'utf8').replace('0.2.0-SNAPSHOT', '0.1.0-SNAPSHOT'));
+    fs.writeFileSync(pom, fs.readFileSync(pom, 'utf8').replace('0.3.0-SNAPSHOT', '0.1.0-SNAPSHOT'));
   }
   rejected(validate(tmp), /backend.*版本/);
 });

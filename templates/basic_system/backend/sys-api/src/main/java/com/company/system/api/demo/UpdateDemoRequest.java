@@ -4,5 +4,5 @@ import com.company.system.api.ApiRequest;
 
 import java.util.UUID;
 
-public record UpdateDemoRequest(UUID demoId, String name, String description) implements ApiRequest {
+public record UpdateDemoRequest(UUID demoId, DemoFields fields) implements ApiRequest {
 }

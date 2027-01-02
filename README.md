@@ -1,10 +1,10 @@
-# SystemScaffold 0.2.0
+# SystemScaffold 0.3.0
 
-从系统清单生成独立工程。基础模板提供 Spring Boot 服务、PostgreSQL 持久化、Vue 管理页面和浏览器验收脚本。生成后的系统可在自己的仓库中开发和运行。
+从系统清单生成独立工程。基础模板提供单企业管理后台、登录与会话、组织与岗位、用户与角色、数据和字段权限、操作审计。后端使用 Spring Boot 和 PostgreSQL，前端使用 Vue 3。生成后的系统可在自己的仓库中开发和运行。
 
 ## 快速验证
 
-在仓库根目录执行以下命令。默认验收使用 [AI 工厂示例清单](examples/factory-ai-system.json)，用新的包名和产品名在临时目录生成工程，构建前后端，并启动隔离的 PostgreSQL、Spring Boot 和 Vite 服务。示例只演示通用记录管理，未接入企业 ERP 或模型服务。
+在仓库根目录执行以下命令。默认验收使用 [AI 工厂示例清单](examples/factory-ai-system.json)，用新的包名和产品名在临时目录生成工程，构建前后端，并启动隔离的 PostgreSQL、Spring Boot 和 Vite 服务。示例用通用记录演示权限控制，未接入企业 ERP 或模型服务。
 
 ```bash
 node --test scripts/*.test.mjs
@@ -15,7 +15,7 @@ node scripts/verify-system.mjs
 | --- | --- |
 | 校验清单、生成源码 | Node.js 18+、Python 3.8+，仅用标准库 |
 | 完整构建 | JDK 21、Maven 3.9.1+、Node.js 22.12+、npm |
-| 端到端验收 | 非 root 用户，PATH 中可用的 PostgreSQL 服务端工具 `initdb`、`pg_ctl`、`createdb` 和 Playwright Chromium。已在 PostgreSQL 16 验证 |
+| 端到端验收 | 非 root 用户，PATH 中可用的 PostgreSQL 服务端工具 `initdb`、`pg_ctl`、`createdb`、`psql` 和 Playwright Chromium。已在 PostgreSQL 16 验证 |
 
 首次使用须能获取 Maven 和 npm 依赖，或已在本机缓存。尚未安装对应版本的 Chromium 时，在仓库根目录运行以下命令。
 
@@ -23,7 +23,7 @@ node scripts/verify-system.mjs
 (cd templates/basic_system/frontend && npm ci --include=dev && npx playwright install chromium)
 ```
 
-验收脚本检查空库迁移、异常响应、请求追踪、页面新增、编辑、查询和详情，重启 Java 进程后再次读取原记录，最后在手机宽度删除记录并验证 404。临时集群使用随机账号和端口，无需配置现有数据库。设置 `VERIFY_SCREENSHOT_DIR` 可将桌面与移动端截图保存到指定目录。
+验收脚本检查空库迁移、异常响应、请求追踪、页面新增、编辑、查询和详情，重启 Java 进程后再次读取原记录，最后在手机宽度删除记录并验证 404。脚本还会创建不同部门的测试账号，验证多角色授权、越权拒绝、敏感字段隔离、密码变更、会话撤销、审计范围和审计故障下的事务回滚。临时集群使用随机账号、密码和端口，无需配置现有数据库。设置 `VERIFY_SCREENSHOT_DIR` 可将桌面与移动端截图保存到指定目录。
 
 ## 生成并保留一个项目
 
@@ -47,9 +47,9 @@ node scripts/verify-system.mjs --system ../factory-ai-system
 
 | 模板 | 内容 | 自动验收范围 |
 | --- | --- | --- |
-| [basic_system](templates/basic_system/README.md) | Spring Boot、MyBatis、Flyway、Vue 3、TypeScript、Element Plus、Demo 增删改查 | 六模块约束、接口测试、前端构建、真实数据库与浏览器 |
-| [crm](templates/crm/README.md) | 客户、联系人、商机和静态工作台 | 生成、Java 架构与契约、静态前端构建 |
-| [wms](templates/wms/README.md) | 仓库、库位、入库、库存和出库 | 生成、Java 架构与契约、静态前端构建 |
+| [basic_system](templates/basic_system/README.md) | 0.3.0 单企业管理后台及[身份与权限模型](templates/basic_system/docs/identity.md) | 六模块约束、接口测试、前端构建、真实数据库与浏览器 |
+| [crm](templates/crm/README.md) | 0.2.0 客户、联系人、商机和静态工作台 | 生成、Java 架构与契约、静态前端构建 |
+| [wms](templates/wms/README.md) | 0.2.0 仓库、库位、入库、库存和出库 | 生成、Java 架构与契约、静态前端构建 |
 
 `erp`、`ehr` 是预留目录。模板通过 `template.yaml` 登记模块、能力和扩展点。`backend/` 聚合六个 `sys-*` 子模块，`frontend/` 为独立前端。`deploy/`、`ops/`、`docs/` 和 `scripts/` 按实际需要同级增加。仓库根目录的 `scripts/` 管理跨模板工具，模板内的脚本随系统交付。
 

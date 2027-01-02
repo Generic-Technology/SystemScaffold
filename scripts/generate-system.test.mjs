@@ -52,6 +52,11 @@ test('从外部工作目录使用清单，替换工程、测试、服务与产�
   assert.match(config, /spring\.application\.name=plant-suite/);
   assert.match(config, /logging\.structured\.format/);
   assert.ok(readOutput('backend/sys-infra/src/main/resources/db/migration/V1__create_demo.sql').includes('CREATE TABLE demo'));
+  assert.match(readOutput('backend/sys-infra/src/main/resources/db/migration/V2__identity_and_audit.sql'), /CREATE TABLE sys_audit/);
+  assert.match(readOutput('backend/sys-infra/src/main/resources/db/migration/V3__demo_ownership.sql'), /ADD COLUMN owner_id/);
+  assert.match(readOutput(server + '/main/java/org/example/plant/server/SecurityConfiguration.java'),
+    /org\.example\.plant\.application\.security\.SessionService/);
+  assert.match(readOutput('deploy/.env.example'), /^APP_ADMIN_PASSWORD=$/m);
   assert.equal(JSON.parse(readOutput('frontend/src/product.json')).name, manifest.name);
   assert.ok(readOutput('frontend/index.html').includes('车间 &lt;订单&gt; &amp; $&amp; &#37;BASE_URL&#37;'));
   assert.match(readOutput('deploy/nginx.conf.example'), /plant-suite/);
@@ -85,7 +90,7 @@ test('可选能力按清单生成，未选结构化日志时保留普通日志',
   generateSystem(file, target);
   assert.deepEqual(json(file), manifest);
   const { manifest: saved } = loadDefinition(path.join(target, 'system.manifest.json'));
-  assert.equal(saved.scaffold_version, '0.2.0');
+  assert.equal(saved.scaffold_version, '0.3.0');
   assert.deepEqual(saved.capabilities, manifest.capabilities);
   assert.doesNotMatch(read(path.join(target, 'backend/sys-server/src/main/resources/application.properties')),
     /logging\.structured\.format/);

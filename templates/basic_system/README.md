@@ -1,6 +1,6 @@
 # basic_system
 
-Java 21 六模块后端与 Vue 3 管理页面。示例用一条记录演示从页面到领域模型、MyBatis、PostgreSQL 的完整读写流程。模板版本 `0.2.0`，脚手架版本 `0.2.0`。
+模板与脚手架版本均为 `0.3.0`。Java 21 六模块后端与 Vue 3 管理后台支持单企业独立部署。管理员可维护组织、部门、岗位、账号和角色，按操作和数据范围分配权限，查询审计记录。示例管理展示成本与利润的独立授权。详见[身份与权限模型](docs/identity.md)。
 
 ## 构建与独立验收
 
@@ -14,11 +14,13 @@ npm --prefix frontend run build
 node scripts/verify.mjs
 ```
 
-已安装 Chromium 时可以跳过安装命令。请使用非 root 账号，确保 PostgreSQL 的 `initdb`、`pg_ctl` 和 `createdb` 在 PATH 中。验收脚本在随机端口启动服务，测试完成后清理临时数据库和进程。
+已安装 Chromium 时可以跳过安装命令。请使用非 root 账号，确保 PostgreSQL 的 `initdb`、`pg_ctl`、`createdb` 和 `psql` 在 PATH 中。验收脚本在随机端口启动服务，为管理员生成随机密码，测试完成后清理临时数据库和进程。[权限验收](scripts/permissions.mjs)使用多个部门和账号，覆盖接口与桌面、移动端页面。
 
 ## 使用自己的开发数据库
 
 准备一个独立的空 PostgreSQL 开发库，给应用账号建表权限。复制 [deploy/.env.example](deploy/.env.example) 到 `deploy/.env`，填写连接信息，使用可在 Bash 中加载的引号。请勿把本地凭据写入版本库。应用启动时 Flyway 在指定库执行 [迁移脚本](backend/sys-infra/src/main/resources/db/migration)，请先核对库名。
+
+首次启动时，在环境中为 `admin` 提供独立的 `APP_ADMIN_PASSWORD`，长度为 10 至 72 个 UTF-8 字节。未设置时应用会在迁移后拒绝完成初始化。首次启动成功后移除该变量，后续重启不重设密码。从旧版迁移前先备份并演练恢复，V1 示例记录将归属总部管理员。
 
 ```bash
 (
@@ -33,7 +35,7 @@ node scripts/verify.mjs
 
 ## 部署示例
 
-[systemd 服务样例](deploy/application.service.example)使用单个可执行 JAR，[Nginx 站点样例](deploy/nginx.conf.example)提供静态资源和同源 API 代理。按目标主机调整运行用户、Java 路径、环境文件、端口和目录，将 JAR 放到服务配置指定的 `server.jar`，将前端构建结果放到 Nginx 的 `root` 目录。样例仅监听本机，Demo 尚未接入账号、权限或审计，请勿直接对外开放。
+[systemd 服务样例](deploy/application.service.example)使用单个可执行 JAR，[Nginx 站点样例](deploy/nginx.conf.example)提供静态资源和同源 API 代理。按目标主机调整运行用户、Java 路径、环境文件、端口和目录，将 JAR 放到服务配置指定的 `server.jar`，将前端构建结果放到 Nginx 的 `root` 目录。示例仅监听本机。生产部署前配置 HTTPS 和 `APP_COOKIE_SECURE=true`，保持前端和 API 同源，单独配置机密、代理限流、日志留存与数据库备份。
 
 ## 模块边界
 
@@ -46,9 +48,9 @@ node scripts/verify.mjs
 | `sys-infra` | 仓储与外部集成实现 | `sys-domain`、`sys-application` |
 | `sys-server` | 启动入口和组合根 | 按装配需要引用其他系统模块 |
 
-六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。`sys-server` 直接声明装配时使用的五个模块。当前仓储实现只依赖 `sys-domain`，实现应用层 Gateway 时再给 `sys-infra` 增加 `sys-application` 依赖。
+六个 Maven 模块位于 `backend/`，由 `backend/pom.xml` 聚合。独立的前端工程位于同级的 `frontend/`。`sys-server` 直接声明装配时使用的五个模块。`sys-infra` 依赖领域仓储契约与应用层的身份、口令和审计接口。
 
-替换 Demo 时同步调整各模块的 `demo` 包、启动类的 Bean 装配、`DemoWebTest`、前端示例页面与 `scripts/acceptance.mjs`。已执行过的 Flyway 迁移保留原样，后续变更使用新版本脚本。
+替换 Demo 时同步调整各模块的 `demo` 包、启动类的 Bean 装配、`DemoWebTest`、权限码、前端示例页面、`scripts/acceptance.mjs` 和 `scripts/permissions.mjs`。已执行过的 Flyway 迁移保留原样，后续变更使用新版本脚本。
 
 ## 业务契约
 

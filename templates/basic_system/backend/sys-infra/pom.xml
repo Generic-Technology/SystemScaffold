@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.company.system</groupId>
         <artifactId>basic-system</artifactId>
-        <version>0.2.0-SNAPSHOT</version>
+        <version>0.3.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>sys-infra</artifactId>
@@ -15,6 +15,15 @@
         <allowed.system.dependencies>${project.groupId}:sys-domain,${project.groupId}:sys-application</allowed.system.dependencies>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>com.company.system</groupId>
+            <artifactId>sys-application</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.company.system</groupId>
             <artifactId>sys-domain</artifactId>

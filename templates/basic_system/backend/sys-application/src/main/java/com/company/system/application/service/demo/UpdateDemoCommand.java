@@ -4,5 +4,5 @@ import com.company.system.application.command.Command;
 
 import java.util.UUID;
 
-public record UpdateDemoCommand(UUID demoId, String name, String description) implements Command {
+public record UpdateDemoCommand(UUID demoId, DemoChange change) implements Command {
 }

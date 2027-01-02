@@ -1,130 +1,173 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { ElButton, ElIcon } from 'element-plus'
-import { ArrowLeft, ArrowRight, Back, Document, Plus, Refresh, Search, Warning } from '@element-plus/icons-vue'
-import { api, localTime, type Demo } from './api'
-import DemoDialog from './DemoDialog.vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ElButton, ElIcon, ElMessage } from 'element-plus'
+import {
+  ArrowRight, Close, DocumentChecked, Files, Fold, OfficeBuilding,
+  Refresh, SwitchButton, Unlock, User, UserFilled,
+} from '@element-plus/icons-vue'
+import { api, ApiError, type Permission, type Session } from './api'
+import AuditPage from './AuditPage.vue'
+import DemoPage from './DemoPage.vue'
+import DirectoryPage from './DirectoryPage.vue'
+import LoginPage from './LoginPage.vue'
+import ProfilePage from './ProfilePage.vue'
 import product from './product.json'
 
-const rows = ref<Demo[]>([])
-const query = ref('')
-const page = ref(1)
-const pageSize = 10
-const dialog = ref<{ mode: 'create' | 'view' | 'edit' | 'delete'; row?: Demo }>()
-const health = ref<'检查中' | '服务正常' | '服务异常'>('检查中')
-const loading = ref(false)
-const error = ref('')
+const entries = [
+  { id: 'demo', title: '示例管理', icon: Files, permission: 'demo.read', group: '业务应用' },
+  { id: 'organization', title: '组织架构', icon: OfficeBuilding, permission: 'access.manage', group: '系统管理' },
+  { id: 'users', title: '用户管理', icon: UserFilled, permission: 'access.manage', group: '系统管理' },
+  { id: 'roles', title: '角色权限', icon: Unlock, permission: 'access.manage', group: '系统管理' },
+  { id: 'audit', title: '审计记录', icon: DocumentChecked, permission: 'audit.read', group: '系统管理' },
+  { id: 'profile', title: '个人中心', icon: User, permission: null, group: '我的账号' },
+] as const
 
-const results = computed(() => {
-  const term = query.value.trim().toLowerCase()
-  if (!term) return rows.value
-  return rows.value.filter(row =>
-    row.name.toLowerCase().includes(term) || row.description?.toLowerCase().includes(term))
-})
-const pages = computed(() => Math.max(1, Math.ceil(results.value.length / pageSize)))
-const displayed = computed(() => results.value.slice((page.value - 1) * pageSize, page.value * pageSize))
-watch(query, () => { page.value = 1 })
-watch(pages, total => { page.value = Math.min(page.value, total) })
+const session = ref<Session>()
+const checking = ref(true)
+const refreshKey = ref(0)
+const error = ref('')
+const notice = ref('')
+const health = ref<'检查中' | '服务正常' | '服务异常'>('检查中')
+const pending = ref(false)
+const menuOpen = ref(false)
+const hash = ref(location.hash.slice(1))
+const can = (permission: Permission) => session.value?.permissions.includes(permission) ?? false
+const menu = computed(() => entries.filter(item => !item.permission || can(item.permission)))
+const page = computed(() => menu.value.find(item => item.id === hash.value) || menu.value[0])
+
+function navigate() {
+  hash.value = location.hash.slice(1)
+  menuOpen.value = false
+}
+
+function endSession(message: string) {
+  session.value = undefined
+  menuOpen.value = false
+  notice.value = message
+  history.replaceState(null, '', location.pathname + location.search)
+  navigate()
+}
+
+function expired() {
+  if (session.value) endSession('登录已失效，请重新登录。')
+}
+
+async function checkHealth() {
+  health.value = '检查中'
+  try {
+    health.value = (await api.health()).status === 'UP' ? '服务正常' : '服务异常'
+  } catch {
+    health.value = '服务异常'
+  }
+}
+
+function signedIn(user: Session) {
+  session.value = user
+  notice.value = ''
+  checkHealth()
+}
 
 async function refresh() {
-  if (loading.value) return
-  loading.value = true
-  health.value = '检查中'
+  if (pending.value) return
+  checking.value = !session.value
+  pending.value = true
   error.value = ''
-  const [status, list] = await Promise.allSettled([api.health(), api.list()])
-  health.value = status.status === 'fulfilled' && status.value?.status === 'UP' ? '服务正常' : '服务异常'
-  if (list.status === 'fulfilled') {
-    rows.value = list.value
-  } else {
-    error.value = list.reason.message
+  try {
+    signedIn(await api.me())
+    refreshKey.value++
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 401)) {
+      if (session.value) ElMessage.error((e as Error).message)
+      else error.value = (e as Error).message
+    }
+  } finally {
+    checking.value = pending.value = false
   }
-  loading.value = false
 }
 
-function saved(row: Demo) {
-  rows.value = [row, ...rows.value.filter(item => item.id !== row.id)]
-  if (!results.value.some(item => item.id === row.id)) query.value = ''
-  page.value = 1
+// 拒绝访问时只重新读取授权，不重放用户的写请求。
+let lastAccessCheck = 0
+function accessDenied() {
+  if (!session.value || pending.value || Date.now() - lastAccessCheck < 2000) return
+  lastAccessCheck = Date.now()
+  ElMessage.warning('无权执行此操作，正在刷新权限。')
+  void refresh()
 }
 
-onMounted(refresh)
+async function logout() {
+  if (pending.value) return
+  pending.value = true
+  try {
+    await api.logout()
+    endSession('已退出登录。')
+  } catch (e) {
+    if (session.value) ElMessage.error((e as Error).message)
+  } finally {
+    pending.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('session-expired', expired)
+  window.addEventListener('access-denied', accessDenied)
+  window.addEventListener('hashchange', navigate)
+  refresh()
+})
+onUnmounted(() => {
+  window.removeEventListener('session-expired', expired)
+  window.removeEventListener('access-denied', accessDenied)
+  window.removeEventListener('hashchange', navigate)
+})
 </script>
 
 <template>
-  <header class="topbar">
-    <div class="frame">
-      <img src="./logo.svg" width="32" height="36" alt="" />
-      <strong :title="product.name">{{ product.name }}</strong>
+  <main v-if="checking" class="empty" role="status">正在检查登录状态…</main>
+  <main v-else-if="error" class="empty">
+    <h2>暂时无法连接系统</h2>
+    <p role="alert">{{ error }}</p>
+    <ElButton @click="refresh">重试</ElButton>
+  </main>
+  <LoginPage v-else-if="!session" :notice="notice" @logged-in="signedIn" />
+
+  <div v-else class="workspace" @keydown.esc="menuOpen = false">
+    <header class="topbar">
+      <button class="menu-toggle" aria-label="切换导航" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+        <ElIcon><Close v-if="menuOpen" /><Fold v-else /></ElIcon>
+      </button>
+      <div class="brand">
+        <img src="./logo.svg" width="29" height="32" alt="" />
+        <strong class="truncate" :title="product.name">{{ product.name }}</strong>
+      </div>
+      <span class="organization truncate" :title="session.organizationName">{{ session.organizationName }}</span>
       <span class="health" data-testid="health-status" role="status"
         :class="{ ok: health === '服务正常', offline: health === '服务异常' }">{{ health }}</span>
-      <ElButton text :icon="Refresh" :loading="loading" aria-label="刷新" title="刷新" @click="refresh" />
-    </div>
-  </header>
-
-  <main class="frame">
-    <div class="heading">
-      <h1>示例管理</h1>
-      <ElButton type="primary" data-testid="demo-create" :icon="Plus" :disabled="loading || !!error"
-        @click="dialog = { mode: 'create' }">新增示例</ElButton>
-    </div>
-    <section class="panel" aria-label="示例列表" :aria-busy="loading">
-      <div class="toolbar">
-        <label class="search">
-          <ElIcon><Search /></ElIcon>
-          <input v-model="query" type="search" data-testid="demo-search" placeholder="搜索名称或描述"
-            aria-label="搜索名称或描述" :disabled="!!error" />
-        </label>
-        <span v-if="!loading && !error" role="status" class="count">
-          {{ query.trim() ? '匹配' : '共' }} {{ results.length }} 条
-        </span>
-      </div>
-
-      <div v-if="error" class="empty">
-        <ElIcon color="var(--el-color-danger)"><Warning /></ElIcon>
-        <h2>无法加载示例</h2>
-        <p role="alert">{{ error }}</p>
-        <ElButton @click="refresh">重新加载</ElButton>
-      </div>
-      <div v-else-if="loading" class="empty" role="status">正在加载示例…</div>
-      <div v-else-if="!results.length && query.trim()" class="empty">
-        <ElIcon><Search /></ElIcon>
-        <h2>没有匹配的示例</h2>
-        <ElButton :icon="Back" text type="primary" @click="query = ''">显示全部</ElButton>
-      </div>
-      <div v-else-if="!results.length" class="empty">
-        <img src="./empty.svg" alt="" width="144" height="112" />
-        <h2>暂无示例</h2>
-        <p>点击「新增示例」创建第一条记录。</p>
-      </div>
-
-      <table v-else>
-        <thead>
-          <tr><th>名称</th><th>描述</th><th>更新时间</th><th>操作</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in displayed" :key="row.id" data-testid="demo-row">
-            <td>
-              <button class="name" data-testid="demo-view" :title="row.name" @click="dialog = { mode: 'view', row }">
-                <ElIcon><Document /></ElIcon><span>{{ row.name }}</span>
-              </button>
-            </td>
-            <td class="description" :title="row.description">{{ row.description || '—' }}</td>
-            <td><time :datetime="row.updatedAt">{{ localTime(row.updatedAt) }}</time></td>
-            <td class="actions">
-              <button data-testid="demo-edit" @click="dialog = { mode: 'edit', row }">编辑</button>
-              <button data-testid="demo-delete" @click="dialog = { mode: 'delete', row }">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <nav v-if="pages > 1 && !loading && !error" aria-label="翻页">
-        <ElButton aria-label="上一页" :icon="ArrowLeft" :disabled="page <= 1" @click="page--" />
-        {{ page }} / {{ pages }}
-        <ElButton aria-label="下一页" :icon="ArrowRight" :disabled="page >= pages" @click="page++" />
+      <ElButton text :icon="Refresh" :loading="pending" aria-label="刷新" title="刷新" @click="refresh" />
+      <ElButton text :icon="SwitchButton" :disabled="pending" data-testid="logout"
+        aria-label="退出登录" title="退出登录" @click="logout" />
+    </header>
+    <button v-if="menuOpen" class="scrim" aria-label="收起导航" @click="menuOpen = false"></button>
+    <aside :class="{ open: menuOpen }">
+      <nav aria-label="系统导航">
+        <template v-for="(entry, index) in menu" :key="entry.id">
+          <p v-if="entry.group !== menu[index - 1]?.group">{{ entry.group }}</p>
+          <a :href="'#' + entry.id" :data-testid="'nav-' + entry.id"
+            :aria-current="page.id === entry.id ? 'page' : undefined" @click="menuOpen = false">
+            <ElIcon><component :is="entry.icon" /></ElIcon>
+            {{ entry.title }}
+          </a>
+        </template>
       </nav>
-    </section>
-  </main>
-
-  <DemoDialog v-if="dialog" v-bind="dialog" @closed="dialog = undefined"
-    @saved="saved" @removed="id => rows = rows.filter(item => item.id !== id)" />
+      <a href="#profile" class="account" @click="menuOpen = false">
+        <span class="avatar">{{ session.displayName.slice(0, 1) }}</span>
+        <span class="truncate">{{ session.displayName }}<small class="truncate">{{ session.username }}</small></span>
+        <ElIcon><ArrowRight /></ElIcon>
+      </a>
+    </aside>
+    <main class="content" :key="refreshKey">
+      <DemoPage v-if="page.id === 'demo'" :can="can" :self-permissions="session.selfPermissions" />
+      <ProfilePage v-else-if="page.id === 'profile'" :user="session" @changed="endSession('密码已修改，请重新登录。')" />
+      <AuditPage v-else-if="page.id === 'audit'" />
+      <DirectoryPage v-else :section="page.id" :title="page.title" @renamed="session.organizationName = $event" />
+    </main>
+  </div>
 </template>
